@@ -1595,7 +1595,9 @@ async function showPublicHomeworkCertificates(){
  box.style.display="block";box.innerHTML="<div style='text-align:center;padding:14px'>⏳ جارٍ تحميل قائمة الطلاب المكرمين...</div>";
  try{
   const call=firebase.app().functions("us-central1").httpsCallable("getPublicHomeworkCertificateHonors");
-  const response=await call({}),data=response.data||{};
+  const worksheetId=String(new URLSearchParams(window.location.search).get("id")||"").trim();
+  if(!worksheetId)throw new Error("افتح رابط ورقة العمل المرسل من المعلم أولاً.");
+  const response=await call({worksheetId}),data=response.data||{};
   if(data.success!==true)throw new Error("لم يؤكد الخادم تحميل القائمة.");
   const rows=Array.isArray(data.honors)?data.honors:[];
   if(!rows.length){box.innerHTML="<h3 style='color:#6d28d9'>🎖️ شهادات تقدير الواجبات المنزلية</h3><p>لم يصل أي طالب إلى حدود التكريم حتى الآن. نتمنى للجميع التوفيق!</p>";return;}
