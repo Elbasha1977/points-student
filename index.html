@@ -132,8 +132,7 @@ body{margin:0;background:linear-gradient(135deg,#dbeafe,#c7d2fe);padding:14px;mi
   <h2>بيانات الطالب</h2>
   <label style="font-weight:bold;display:block;margin-bottom:6px">Select your class:</label>
   <select id="stClass" onchange="populateStudentNames()" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px;margin-bottom:14px">
-   <option value="">-- Select class --</option>
-   <option value="السادس 2">السادس 2</option><option value="السادس 4">السادس 4</option><option value="السادس 6">السادس 6</option>
+   <option value="">افتح رابط ورقة العمل من المعلم لتحميل صفك</option>
   </select>
   <label style="font-weight:bold;display:block;margin-bottom:6px">اسمك:</label>
   <select id="stName" disabled style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px;margin-bottom:14px"><option value="">-- Select a class first --</option></select>
@@ -288,6 +287,7 @@ setTimeout(() => {
     firestoreDb.collection('worksheets').doc(worksheetId).get().then(doc => {
         if (doc.exists) {
             window.currentStudentWorksheet = doc.data();
+            loadStudentWorksheetRoster(worksheetId);
             if (titleEl) titleEl.innerText = window.currentStudentWorksheet.title || 'Worksheet';
             if (startBtn) {
                 refreshStudentWorksheetScheduleButton();
@@ -311,23 +311,82 @@ setTimeout(() => {
     });
 }, 150);
 // أسماء الطلاب الموزعة حسب الصف من ملف Student Names.xlsx
-const STUDENT_NAMES_BY_CLASS = {"السادس 2":["أحمد عمر احمد عبدالرحمن الجهرمى","احمد الامين احمد الامين","احمد على فالح الجمل","احمد غلام احمد تاج كاركشا","السمؤال عبدالمسامح الزين النور","الهادي سمير الحاج عبدالله","انس اشرف انيس شاهين","تميم المعتزبالله عادل احمد البحلس","جاسم احمد صالح عبدالله السحيقى","جاسم محمد فاضل الشقيرى المهندى","حمد محمد فاروق","خالد سعيد عبد الحميد عبد الغفار محمد","خالد عبدالعزيز","خالد محمد خالد القوربه","ريان احمد سفيان الجمل","ريان بشار حمزه","زياد بوحده","سليمان زياد سليمان عبدالخالق","صالح احمد عبدالقادر حموده","صالح عون علي محمد القمش","عمر يونس الشلوت","عناب معتصم اسامه عناب","فهد احمد ابراهيم حمد الطوالبة","مؤتمن منتصر يعقوب عبدالقادر احمد","مالك عزام ذياب عبدالمالك","محمد شوقي قاسم فاضل","محمد عبدالله","محمد عيسى احمد محمد الحمادى","محمد كريم محمد على حسن طه","مسعود احمد مسعود العبري","هزاع جمال علي الجعل","ياسين عماد مسعد حامد الصباغ","يحيى احمد عاطف عبدالسلام العبد"],"السادس 4":["أحمد يوسف أحمد عبد الله العبدلي","أواب ابوالقاسم حسن جادالله","احمد خليفة سالم المحروقي","الياس محمد زين دغمش","باسل عمار ياسر احمد محمود","براء فوزي بلدي","بلال محمد محمد محمد حسين","تميم عبدالله سلطان على العلى","حمزة امير السيد عثمان محمد","حمزه شادى عبدالكريم قاسم","خليفه محمد قائد علي العتولى","راشد احمد راشد على الشرشنى","ضياء الدين هشام النيل سعيد","عبدالله عبدالعزيز على ال شاهين السليطى","عبدالهادى سليمان الهادي اسحق","عمر محمد احمد حسين","غانم يحيى صالح عبدالله العبيدى","فهد عبدالعليم","فواز فيصل ادهام فيصل المهندى","كنان فادي مروان الرواشده","مالك محمد انس الفوال","محمد الخواض محمدالامين محمدنور","محمد سيف الرحمن عبدالمنعم حسين حنفى","محمد عبدالناصر ثابت الفتى","معاذ محمد احمد عواد احمد","ناجي ياسين العلي","نصر موفق نصر جوهره","هيثم علي محمد الرقب","ورد نورالدين العسلى","وليد عاقب فيصل على","يمان عمر محمدعبدالوهاب ابوشريعه","يوسف اشرف مصطفي محمد علي","يوسف عصام يوسف بابكر"],"السادس 6":["احمد علي حسن الصائغ","احمد محمد على سيد","بهاء محمد عبدالحميد الشاقلدي","تميم حسين زين عبدالناصر السعدى","حسام احمد جبريل حبيب","ريان بشير حسن الروسان","سعد بدر عبدالله حسين البلوشى","عاطف الله توصيف الله","عبدالرحمن رشيد عبدالرشيد","عبدالرحمن محمد محمود محمد ابووطفه","عبدالرحمن محمد هيثم محسن","عزالدين محمد عيد زكي على","على ابراهيم سعيد مخيمر","على اسلام على كامل سويفى","علي حسن على سويد المالكى","عمار سعيد محمد علي اسعد","عمر أحمد بدر ابوالمجد النجار","فيصل محمد المحمد الظاهر الحمد","قصي محمد عبدالله عبدالقوي محمد","مبارك خالد مسعود جوهر العبدالله","محمد ديسم منتصر مفتاح","محمد عبدالرحمن على برات حمزوي","محمد عبدالله موسى العبسي","محمد عبدالله يوسف موسى","محمد عمر احمد الشيخ","محمد عمر سالم الزاكى","محمد عمر عبدي","محمد عمر موسى الجراجره","محمد لؤي وسوف","محمد ناهض مسعود الحداد","محمدعثمان زكريا محمد زكريا","هذال فهد سيدهاشم سيدمحمد الهاشمى","يوسف ابراهيم عبدالله حاجى الخورى"]};
-window.populateStudentNames = function() {
-  const cls = document.getElementById('stClass').value;
-  const nameSelect = document.getElementById('stName');
-  nameSelect.innerHTML = '';
-  if (!cls || !STUDENT_NAMES_BY_CLASS[cls]) {
-    nameSelect.disabled = true;
-    nameSelect.innerHTML = '<option value="">-- Select a class first --</option>';
+const STUDENT_NAMES_BY_CLASS = Object.create(null);
+let studentRosterWorksheetId = "";
+let studentRosterSchoolId = "";
+async function loadStudentWorksheetRoster(worksheetId) {
+  const classSelect = document.getElementById("stClass");
+  const nameSelect = document.getElementById("stName");
+  if (!classSelect || !nameSelect) return;
+  studentRosterWorksheetId = String(worksheetId || "").trim();
+  classSelect.disabled = true;
+  nameSelect.disabled = true;
+  classSelect.innerHTML = '<option value="">⏳ جارٍ تحميل صفوف المدرسة...</option>';
+  nameSelect.innerHTML = '<option value="">اختر الصف أولاً</option>';
+  if (!studentRosterWorksheetId) {
+    classSelect.innerHTML = '<option value="">افتح رابط ورقة العمل من المعلم</option>';
     return;
   }
-  nameSelect.disabled = false;
-  nameSelect.innerHTML = '<option value="">-- Select your name --</option>';
-  STUDENT_NAMES_BY_CLASS[cls].forEach(name => {
-    const option = document.createElement('option');
-    option.value = name; option.textContent = name;
-    nameSelect.appendChild(option);
-  });
+  try {
+    const call = firebase.app().functions("us-central1").httpsCallable("getStudentWorksheetRoster");
+    const response = await call({ worksheetId: studentRosterWorksheetId });
+    const data = response?.data || {};
+    if (data.success !== true || !Array.isArray(data.classes)) {
+      throw new Error("لم تصل قائمة صفوف المدرسة بصورة صحيحة.");
+    }
+    studentRosterSchoolId = String(data.schoolId || "");
+    classSelect.innerHTML = '<option value="">-- اختر صفك --</option>';
+    data.classes.forEach(classId => {
+      const option = document.createElement("option");
+      option.value = String(classId);
+      option.textContent = String(classId);
+      classSelect.appendChild(option);
+    });
+    classSelect.disabled = data.classes.length === 0;
+    if (!data.classes.length) {
+      classSelect.innerHTML = '<option value="">لا توجد صفوف مسجلة لهذه المدرسة</option>';
+    }
+  } catch (error) {
+    console.error("Student roster load failed:", error);
+    classSelect.innerHTML = '<option value="">تعذر تحميل الصفوف — أعد فتح رابط المعلم</option>';
+    classSelect.disabled = true;
+  }
+}
+window.populateStudentNames = async function() {
+  const cls = document.getElementById("stClass").value;
+  const nameSelect = document.getElementById("stName");
+  nameSelect.disabled = true;
+  nameSelect.innerHTML = '<option value="">⏳ جارٍ تحميل أسماء الطلاب...</option>';
+  if (!cls || !studentRosterWorksheetId) {
+    nameSelect.innerHTML = '<option value="">اختر الصف أولاً</option>';
+    return;
+  }
+  try {
+    if (!Array.isArray(STUDENT_NAMES_BY_CLASS[cls])) {
+      const call = firebase.app().functions("us-central1").httpsCallable("getStudentWorksheetRoster");
+      const response = await call({ worksheetId: studentRosterWorksheetId, classId: cls });
+      const data = response?.data || {};
+      if (data.success !== true || !Array.isArray(data.students)) {
+        throw new Error("لم تصل أسماء الطلاب بصورة صحيحة.");
+      }
+      STUDENT_NAMES_BY_CLASS[cls] = data.students;
+    }
+    nameSelect.innerHTML = '<option value="">-- اختر اسمك --</option>';
+    STUDENT_NAMES_BY_CLASS[cls].forEach(name => {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      nameSelect.appendChild(option);
+    });
+    nameSelect.disabled = STUDENT_NAMES_BY_CLASS[cls].length === 0;
+    if (!STUDENT_NAMES_BY_CLASS[cls].length) {
+      nameSelect.innerHTML = '<option value="">لا توجد أسماء مسجلة في هذا الصف</option>';
+    }
+  } catch (error) {
+    console.error("Student names load failed:", error);
+    nameSelect.innerHTML = '<option value="">تعذر تحميل الأسماء — حاول مجددًا</option>';
+    nameSelect.disabled = true;
+  }
 };
 // دوال الطالب
 async function homeworkSha256(value) {
