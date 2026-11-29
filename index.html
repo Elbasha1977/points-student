@@ -648,7 +648,7 @@ window.startStudentWorksheet = async function() {
                             const displacedCard = taskCard.querySelector('[data-sentence-id="'+displacedId+'"]');
                             if (displacedCard) displacedCard.classList.remove('is-used');
                         }
-                        hidden.value = slot.dataset.position;
+                        hidden.value = String(Number(slot.dataset.position) + 1);
                         slot.dataset.fieldId = fieldId;
                         slot.querySelector('.drop-text').textContent = taskFields.find(x=>x.id===fieldId).prompt;
                         const sentenceCard = taskCard.querySelector('[data-sentence-id="'+fieldId+'"]');
