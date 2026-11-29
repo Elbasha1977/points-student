@@ -506,7 +506,7 @@ window.startStudentWorksheet = async function() {
                 imageContainer.insertAdjacentElement('afterend', host);
             }
             host.replaceChildren();
-            host.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%;max-width:850px;margin:8px auto;text-align:right;';
+            host.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%;max-width:1050px;margin:8px auto;text-align:left;direction:ltr;';
             const fields = Array.isArray(window.currentStudentWorksheet.fields) ? window.currentStudentWorksheet.fields : [];
             let lastSection = '';
             const renderedDragTasks = new Set();
@@ -515,7 +515,7 @@ window.startStudentWorksheet = async function() {
                 if (field.section && field.section !== lastSection) {
                     const heading = document.createElement('h3');
                     heading.textContent = field.section;
-                    heading.style.cssText = 'margin:20px 0 2px;padding:12px 14px;background:#dbeafe;color:#1e3a8a;border-radius:12px;font-size:18px;';
+                    heading.style.cssText = 'margin:20px 0 2px;padding:12px 14px;background:#dbeafe;color:#1e3a8a;border-radius:12px;font-size:18px;direction:ltr;text-align:left;';
                     host.appendChild(heading);
                     lastSection = field.section;
                 }
@@ -526,9 +526,9 @@ window.startStudentWorksheet = async function() {
                     const card=document.createElement('section');
                     card.style.cssText='position:relative;padding:16px;background:#fff;border:2px solid #93c5fd;border-radius:14px;overflow:hidden;';
                     const title=document.createElement('h4');title.textContent='Match each question with the correct answer';title.style.cssText='margin:0 0 12px;color:#1e3a8a;';card.appendChild(title);
-                    const cols=document.createElement('div');cols.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;position:relative;z-index:2;';
+                    const cols=document.createElement('div');cols.style.cssText='display:grid;direction:ltr;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,5vw,48px);position:relative;z-index:2;text-align:left;';
                     const left=document.createElement('div'),right=document.createElement('div');
-                    left.style.cssText='display:flex;flex-direction:column;gap:18px;';right.style.cssText='display:flex;flex-direction:column;gap:18px;';
+                    left.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;';right.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;';
                     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible;';
                     const colors=['#e11d48','#2563eb','#16a34a','#9333ea','#d97706','#0891b2','#be123c'];
                     let selected=null;const used=new Set();const pairs=new Map();
@@ -587,7 +587,7 @@ window.startStudentWorksheet = async function() {
                       bank.appendChild(b);wordButtons.set(String(word.value),b);
                     });
                     taskFields.forEach((item,i)=>{
-                      const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border-bottom:1px solid #e2e8f0;';
+                      const row=document.createElement('div');row.style.cssText='display:flex;direction:ltr;text-align:left;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border-bottom:1px solid #e2e8f0;';
                       const prompt=document.createElement('span');prompt.textContent=item.prompt;prompt.style.cssText='flex:1;min-width:220px;direction:ltr;text-align:left;';
                       const slot=document.createElement('button');slot.type='button';slot.textContent='Drop a word here';slot.dataset.fieldId=item.id;slot.style.cssText='min-width:130px;min-height:42px;padding:8px 12px;border:2px dashed #60a5fa;border-radius:9px;background:#f8fbff;color:#64748b;';
                       const hidden=document.createElement('input');hidden.type='hidden';hidden.id=item.id;host.appendChild(hidden);
@@ -603,7 +603,7 @@ window.startStudentWorksheet = async function() {
                       slot.addEventListener('dragover',e=>{e.preventDefault();slot.style.background='#dbeafe';});
                       slot.addEventListener('drop',e=>{e.preventDefault();placeWord(e.dataTransfer.getData('text/plain'));});
                       slot.addEventListener('click',()=>{if(selectedWord)placeWord(selectedWord);});
-                      row.append(prompt,slot);sentenceList.appendChild(row);
+                      row.append(slot,prompt);sentenceList.appendChild(row);
                     });
                     card.append(bank,sentenceList);
                     const hint=document.createElement('small');hint.textContent='On a touch screen, tap a word and then tap its gap.';hint.style.cssText='display:block;margin-top:10px;color:#64748b;';card.appendChild(hint);
@@ -624,10 +624,10 @@ window.startStudentWorksheet = async function() {
                     instruction.style.cssText='color:#475569;line-height:1.7;margin:0 0 12px;';
                     taskCard.appendChild(instruction);
                     const slots = document.createElement('div');
-                    slots.style.cssText = 'display:flex;flex-direction:column;gap:9px;margin:12px 0;align-items:stretch;';
+                    slots.style.cssText = 'display:flex;direction:ltr;flex-direction:column;gap:9px;margin:12px 0;align-items:stretch;text-align:left;';
                     function makeFixedSlot(position,label){
                         const slot=document.createElement('div');
-                        slot.style.cssText='display:flex;gap:10px;align-items:center;min-height:52px;padding:10px 12px;border:2px solid #86efac;border-radius:10px;background:#f0fdf4;';
+                        slot.style.cssText='display:flex;direction:ltr;gap:10px;align-items:center;min-height:44px;padding:8px 12px;border:2px solid #86efac;border-radius:10px;background:#f0fdf4;text-align:left;';
                         const number=document.createElement('b');number.textContent=position+'.';number.style.cssText='color:#166534;min-width:24px;';
                         const text=document.createElement('span');text.textContent=label;text.style.cssText='flex:1;color:#166534;text-align:left;direction:ltr;font-weight:800;';
                         slot.append(number,text);slots.appendChild(slot);
@@ -664,7 +664,7 @@ window.startStudentWorksheet = async function() {
                     for(let pos=2;pos<=8;pos++){
                         const slot=document.createElement('div');
                         slot.dataset.position=String(pos-2);slot.dataset.fieldId='';
-                        slot.style.cssText='display:flex;flex:1 1 240px;max-width:100%;box-sizing:border-box;gap:10px;align-items:center;min-height:58px;padding:10px 12px;border:2px dashed #93c5fd;border-radius:10px;background:#f8fbff;';
+                        slot.style.cssText='display:flex;direction:ltr;flex:1 1 240px;max-width:100%;box-sizing:border-box;gap:10px;align-items:center;min-height:48px;padding:8px 12px;border:2px dashed #93c5fd;border-radius:10px;background:#f8fbff;text-align:left;';
                         const number=document.createElement('b');number.textContent=pos+'.';number.style.cssText='color:#1d4ed8;min-width:24px;';
                         const text=document.createElement('span');text.className='drop-text';text.textContent='Drop a sentence here';text.style.cssText='flex:1;color:#64748b;text-align:left;direction:ltr;';
                         slot.append(number,text);
@@ -677,7 +677,7 @@ window.startStudentWorksheet = async function() {
                     makeFixedSlot(9,'Bye for now,');
                     const bankLabel=document.createElement('div');bankLabel.textContent='Sentence cards — drag and drop';bankLabel.style.cssText='font-weight:800;color:#1e40af;margin:14px 0 8px;';
                     taskCard.appendChild(bankLabel);
-                    const bank=document.createElement('div');bank.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;';
+                    const bank=document.createElement('div');bank.style.cssText='display:grid;direction:ltr;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;text-align:left;';
                     taskFields.forEach(function(item){
                         const sentence=document.createElement('button');
                         sentence.type='button';sentence.className='sentence-choice';sentence.dataset.sentenceId=item.id;
@@ -721,14 +721,14 @@ window.startStudentWorksheet = async function() {
                 card.style.cssText = 'padding:14px;background:#fff;border:1px solid #cbd5e1;border-radius:13px;box-shadow:0 2px 7px #0000000a;';
                 const prompt = document.createElement('div');
                 prompt.textContent = (index+1)+'. '+String(field.prompt||'Answer the question');
-                prompt.style.cssText = 'font-size:16px;font-weight:800;color:#1e293b;line-height:1.8;margin-bottom:8px;';
-                card.appendChild(prompt);
+                prompt.style.cssText = 'font-size:16px;font-weight:800;color:#1e293b;line-height:1.8;margin-bottom:8px;direction:ltr;text-align:left;';
                 if (field.context) {
                     const context = document.createElement('div');
                     context.textContent = String(field.context);
-                    context.style.cssText = 'font-size:14px;line-height:1.9;white-space:pre-line;color:#1e3a8a;background:#eff6ff;padding:12px 14px;border-radius:8px;margin-bottom:9px;font-weight:700;';
+                    context.style.cssText = 'font-size:15px;line-height:1.85;white-space:pre-line;color:#1e3a8a;background:#eff6ff;padding:14px 16px;border-radius:10px;margin-bottom:12px;font-weight:700;direction:ltr;text-align:left;';
                     card.appendChild(context);
                 }
+                card.appendChild(prompt);
                 let control;
                 if (field.type === 'choice' && Array.isArray(field.options)) {
                     control = document.createElement('select');
@@ -771,11 +771,11 @@ window.startStudentWorksheet = async function() {
                 const fieldWidth=Number(f.wPct)>0?f.wPct+'%':(Number(f.w||0)*scale)+'px';
                 const fieldHeight=Number(f.hPct)>0?f.hPct+'%':(Number(f.h||0)*scale)+'px';
                 if(f.type==='long_text'){
-                    el.style.cssText='position:relative;box-sizing:border-box;width:100%;min-height:390px;padding:16px;background:#fff;border:2px solid #2563eb;border-radius:14px;display:flex;flex-direction:column;align-items:stretch;gap:10px;box-shadow:0 4px 14px rgba(37,99,235,.10);';
+                    el.style.cssText='position:relative;box-sizing:border-box;width:100%;min-height:260px;padding:14px;background:#fff;border:2px solid #2563eb;border-radius:14px;display:flex;flex-direction:column;align-items:stretch;gap:8px;box-shadow:0 4px 14px rgba(37,99,235,.10);direction:ltr;text-align:left;';
                     const prompt=document.createElement('div');prompt.textContent=f.prompt||'اكتب إجابتك هنا';prompt.style.cssText='font-size:18px;font-weight:800;color:#1e3a8a;line-height:1.7;';
                     const hint=document.createElement('div');hint.textContent='Write your paragraph here. You can review all your sentences before submitting.';hint.style.cssText='font-size:14px;color:#475569;';
                     el.append(prompt,hint);
-                    el.innerHTML+=`<textarea id="${f.id}" aria-label="Long written answer" placeholder="Start writing here... Write your seven sentences, then review them." style="box-sizing:border-box;display:block;width:100%;min-height:285px;flex:1;border:1px solid #94a3b8;border-radius:10px;background:#f8fafc;resize:vertical;outline:none;padding:14px;font-size:18px;line-height:1.9;direction:ltr;text-align:left;white-space:pre-wrap;"></textarea><div style="font-size:13px;color:#64748b;text-align:left">You can scroll through your answer, review it, and make changes before submitting.</div>`;
+                    el.innerHTML+=`<textarea id="${f.id}" aria-label="Long written answer" placeholder="Start writing here... Write your seven sentences, then review them." style="box-sizing:border-box;display:block;width:100%;min-height:170px;max-height:260px;flex:1;border:1px solid #94a3b8;border-radius:10px;background:#f8fafc;resize:vertical;outline:none;padding:14px;font-size:18px;line-height:1.9;direction:ltr;text-align:left;white-space:pre-wrap;"></textarea><div style="font-size:13px;color:#64748b;text-align:left">You can scroll through your answer, review it, and make changes before submitting.</div>`;
                     longAnswers.appendChild(el);
                 }else{
                     el.style.cssText=`position:absolute;box-sizing:border-box;background:#fef08a;border:2px dashed #ca8a04;border-radius:5px;display:flex;align-items:center;justify-content:center;left:${f.x}%;top:${f.y}%;width:${fieldWidth};height:${fieldHeight};max-width:100%;overflow:hidden;`;
