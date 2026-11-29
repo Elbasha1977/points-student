@@ -535,14 +535,14 @@ window.startStudentWorksheet = async function() {
                     const hiddenInputs=[];
                     groupFields.forEach((item,i)=>{
                       const h=document.createElement('input');h.type='hidden';h.id=item.id;host.appendChild(h);hiddenInputs.push(h);
-                      const q=document.createElement('button');q.type='button';q.textContent=item.prompt;q.style.cssText='text-align:left;direction:ltr;padding:7px 9px;border:2px solid #bfdbfe;border-radius:9px;background:#eff6ff;min-height:42px;cursor:pointer;position:relative;z-index:2;';
+                      const q=document.createElement('button');q.type='button';q.textContent=item.prompt;q.style.cssText='text-align:left;direction:ltr;width:fit-content;max-width:100%;align-self:flex-start;box-sizing:border-box;padding:7px 9px;border:2px solid #bfdbfe;border-radius:9px;background:#eff6ff;min-height:40px;line-height:1.35;cursor:pointer;position:relative;z-index:2;';
                       q.addEventListener('click',()=>{selected=item.id;left.querySelectorAll('button').forEach(x=>x.style.outline='none');q.style.outline='3px solid #2563eb';});
                       q.dataset.matchId=item.id;left.appendChild(q);
                     });
                     const options=(groupFields[0].matchOptions||[]).slice();
                     options.forEach((opt,i)=>{
                       const b=document.createElement('button');b.type='button';b.textContent=String(opt.label||opt.value);b.dataset.answer=String(opt.value);
-                      b.style.cssText='text-align:left;direction:ltr;padding:7px 9px;border:2px solid #bbf7d0;border-radius:9px;background:#f0fdf4;min-height:42px;cursor:pointer;position:relative;z-index:2;';
+                      b.style.cssText='text-align:left;direction:ltr;width:fit-content;max-width:100%;align-self:flex-start;box-sizing:border-box;padding:7px 9px;border:2px solid #bbf7d0;border-radius:9px;background:#f0fdf4;min-height:40px;line-height:1.35;cursor:pointer;position:relative;z-index:2;';
                       b.addEventListener('click',()=>{
                         if(!selected){alert('Select a question on the left first.');return;}
                         const prior=[...pairs.entries()].find(([k,v])=>v===String(opt.value));if(prior)pairs.delete(prior[0]);
