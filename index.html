@@ -526,23 +526,23 @@ window.startStudentWorksheet = async function() {
                     const card=document.createElement('section');
                     card.style.cssText='position:relative;padding:16px;background:#fff;border:2px solid #93c5fd;border-radius:14px;overflow:hidden;';
                     const title=document.createElement('h4');title.textContent='Match each question with the correct answer';title.style.cssText='margin:0 0 12px;color:#1e3a8a;';card.appendChild(title);
-                    const cols=document.createElement('div');cols.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;position:relative;z-index:2;';
+                    const cols=document.createElement('div');cols.style.cssText='display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;position:relative;z-index:2;';
                     const left=document.createElement('div'),right=document.createElement('div');
-                    left.style.cssText='display:flex;flex-direction:column;gap:12px;';right.style.cssText='display:flex;flex-direction:column;gap:12px;';
+                    left.style.cssText='display:flex;flex-direction:column;gap:18px;';right.style.cssText='display:flex;flex-direction:column;gap:18px;';
                     const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible;';
                     const colors=['#e11d48','#2563eb','#16a34a','#9333ea','#d97706','#0891b2','#be123c'];
                     let selected=null;const used=new Set();const pairs=new Map();
                     const hiddenInputs=[];
                     groupFields.forEach((item,i)=>{
                       const h=document.createElement('input');h.type='hidden';h.id=item.id;host.appendChild(h);hiddenInputs.push(h);
-                      const q=document.createElement('button');q.type='button';q.textContent=item.prompt;q.style.cssText='text-align:left;direction:ltr;padding:12px;border:2px solid #bfdbfe;border-radius:10px;background:#eff6ff;min-height:54px;cursor:pointer;position:relative;z-index:2;';
+                      const q=document.createElement('button');q.type='button';q.textContent=item.prompt;q.style.cssText='text-align:left;direction:ltr;padding:7px 9px;border:2px solid #bfdbfe;border-radius:9px;background:#eff6ff;min-height:42px;cursor:pointer;position:relative;z-index:2;';
                       q.addEventListener('click',()=>{selected=item.id;left.querySelectorAll('button').forEach(x=>x.style.outline='none');q.style.outline='3px solid #2563eb';});
                       q.dataset.matchId=item.id;left.appendChild(q);
                     });
                     const options=(groupFields[0].matchOptions||[]).slice();
                     options.forEach((opt,i)=>{
                       const b=document.createElement('button');b.type='button';b.textContent=String(opt.label||opt.value);b.dataset.answer=String(opt.value);
-                      b.style.cssText='text-align:left;direction:ltr;padding:12px;border:2px solid #bbf7d0;border-radius:10px;background:#f0fdf4;min-height:54px;cursor:pointer;position:relative;z-index:2;';
+                      b.style.cssText='text-align:left;direction:ltr;padding:7px 9px;border:2px solid #bbf7d0;border-radius:9px;background:#f0fdf4;min-height:42px;cursor:pointer;position:relative;z-index:2;';
                       b.addEventListener('click',()=>{
                         if(!selected){alert('Select a question on the left first.');return;}
                         const prior=[...pairs.entries()].find(([k,v])=>v===String(opt.value));if(prior)pairs.delete(prior[0]);
