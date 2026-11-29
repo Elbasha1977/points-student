@@ -673,7 +673,7 @@ window.startStudentWorksheet = async function() {
                     for(let pos=2;pos<=8;pos++){
                         const slot=document.createElement('div');
                         slot.dataset.position=String(pos-2);slot.dataset.fieldId='';
-                        slot.style.cssText='display:flex;direction:ltr;flex:1 1 240px;max-width:100%;box-sizing:border-box;gap:10px;align-items:center;min-height:48px;padding:8px 12px;border:2px dashed #93c5fd;border-radius:10px;background:#f8fbff;text-align:left;';
+                        slot.style.cssText='display:flex;direction:ltr;flex:0 0 auto;width:100%;max-width:100%;height:auto;min-height:52px;box-sizing:border-box;gap:10px;align-items:center;padding:8px 12px;border:2px dashed #93c5fd;border-radius:10px;background:#f8fbff;text-align:left;';
                         const number=document.createElement('b');number.textContent=pos+'.';number.style.cssText='color:#1d4ed8;min-width:24px;';
                         const text=document.createElement('span');text.className='drop-text';text.textContent='Drop a sentence here';text.style.cssText='flex:1;color:#64748b;text-align:left;direction:ltr;';
                         slot.append(number,text);
