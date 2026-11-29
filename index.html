@@ -587,23 +587,32 @@ window.startStudentWorksheet = async function() {
                       bank.appendChild(b);wordButtons.set(String(word.value),b);
                     });
                     taskFields.forEach((item,i)=>{
-                      const row=document.createElement('div');row.style.cssText='display:flex;direction:ltr;text-align:left;align-items:center;gap:10px;flex-wrap:wrap;padding:10px;border-bottom:1px solid #e2e8f0;';
-                      const prompt=document.createElement('span');prompt.textContent=item.prompt;prompt.style.cssText='flex:1;min-width:220px;direction:ltr;text-align:left;';
-                      const slot=document.createElement('button');slot.type='button';slot.textContent='Drop a word here';slot.dataset.fieldId=item.id;slot.style.cssText='min-width:130px;min-height:42px;padding:8px 12px;border:2px dashed #60a5fa;border-radius:9px;background:#f8fbff;color:#64748b;';
+                      const row=document.createElement('div');row.style.cssText='display:block;direction:ltr;text-align:left;padding:12px 8px;border-bottom:1px solid #e2e8f0;font-size:17px;line-height:2;';
+                      const prompt=document.createElement('span');prompt.style.cssText='direction:ltr;text-align:left;white-space:normal;';
                       const hidden=document.createElement('input');hidden.type='hidden';hidden.id=item.id;host.appendChild(hidden);
+                      const slot=document.createElement('button');slot.type='button';slot.textContent='_____';slot.dataset.fieldId=item.id;slot.style.cssText='display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;min-width:82px;max-width:125px;min-height:34px;margin:0 4px;padding:2px 8px;border:2px dashed #60a5fa;border-radius:7px;background:#f8fbff;color:#64748b;font-size:15px;font-weight:800;cursor:pointer;';
                       function placeWord(value){
                         if(!value)return;
                         const other=taskFields.find(x=>x.id!==item.id&&document.getElementById(x.id)?.value===value);
-                        if(other){const old=document.querySelector('[data-field-id="'+other.id+'"]');if(old){old.textContent='Drop a word here';old.style.background='#f8fbff';}document.getElementById(other.id).value='';}
-                        const oldValue=hidden.value;if(oldValue&&wordButtons.has(oldValue)){wordButtons.get(oldValue).disabled=false;wordButtons.get(oldValue).style.opacity='1';}
-                        hidden.value=value;slot.textContent=value;slot.style.background='#dcfce7';slot.style.borderStyle='solid';
+                        if(other){
+                          const oldSlot=sentenceList.querySelector('[data-field-id="'+other.id+'"]');
+                          if(oldSlot){oldSlot.textContent='_____';oldSlot.style.background='#f8fbff';oldSlot.style.borderStyle='dashed';oldSlot.style.color='#64748b';}
+                          document.getElementById(other.id).value='';
+                          if(wordButtons.has(value)){wordButtons.get(value).disabled=false;wordButtons.get(value).style.opacity='1';}
+                        }
+                        const oldValue=hidden.value;
+                        if(oldValue&&wordButtons.has(oldValue)){wordButtons.get(oldValue).disabled=false;wordButtons.get(oldValue).style.opacity='1';}
+                        hidden.value=value;slot.textContent=value;slot.style.background='#dcfce7';slot.style.borderStyle='solid';slot.style.color='#166534';
                         if(wordButtons.has(value)){wordButtons.get(value).disabled=true;wordButtons.get(value).style.opacity='.4';}
                         selectedWord=null;bank.querySelectorAll('button').forEach(x=>x.style.outline='none');
                       }
                       slot.addEventListener('dragover',e=>{e.preventDefault();slot.style.background='#dbeafe';});
                       slot.addEventListener('drop',e=>{e.preventDefault();placeWord(e.dataTransfer.getData('text/plain'));});
                       slot.addEventListener('click',()=>{if(selectedWord)placeWord(selectedWord);});
-                      row.append(slot,prompt);sentenceList.appendChild(row);
+                      const parts=String(item.prompt||'').split(/_{3,}/);
+                      parts.forEach((part,index)=>{prompt.appendChild(document.createTextNode(part));if(index<parts.length-1)prompt.appendChild(slot);});
+                      if(parts.length===1)prompt.appendChild(slot);
+                      row.appendChild(prompt);sentenceList.appendChild(row);
                     });
                     card.append(bank,sentenceList);
                     const hint=document.createElement('small');hint.textContent='On a touch screen, tap a word and then tap its gap.';hint.style.cssText='display:block;margin-top:10px;color:#64748b;';card.appendChild(hint);
@@ -771,11 +780,11 @@ window.startStudentWorksheet = async function() {
                 const fieldWidth=Number(f.wPct)>0?f.wPct+'%':(Number(f.w||0)*scale)+'px';
                 const fieldHeight=Number(f.hPct)>0?f.hPct+'%':(Number(f.h||0)*scale)+'px';
                 if(f.type==='long_text'){
-                    el.style.cssText='position:relative;box-sizing:border-box;width:100%;min-height:260px;padding:14px;background:#fff;border:2px solid #2563eb;border-radius:14px;display:flex;flex-direction:column;align-items:stretch;gap:8px;box-shadow:0 4px 14px rgba(37,99,235,.10);direction:ltr;text-align:left;';
+                    el.style.cssText='position:relative;box-sizing:border-box;width:100%;min-height:175px;padding:12px;background:#fff;border:2px solid #2563eb;border-radius:14px;display:flex;flex-direction:column;align-items:stretch;gap:8px;box-shadow:0 4px 14px rgba(37,99,235,.10);direction:ltr;text-align:left;';
                     const prompt=document.createElement('div');prompt.textContent=f.prompt||'اكتب إجابتك هنا';prompt.style.cssText='font-size:18px;font-weight:800;color:#1e3a8a;line-height:1.7;';
                     const hint=document.createElement('div');hint.textContent='Write your paragraph here. You can review all your sentences before submitting.';hint.style.cssText='font-size:14px;color:#475569;';
                     el.append(prompt,hint);
-                    el.innerHTML+=`<textarea id="${f.id}" aria-label="Long written answer" placeholder="Start writing here... Write your seven sentences, then review them." style="box-sizing:border-box;display:block;width:100%;min-height:170px;max-height:260px;flex:1;border:1px solid #94a3b8;border-radius:10px;background:#f8fafc;resize:vertical;outline:none;padding:14px;font-size:18px;line-height:1.9;direction:ltr;text-align:left;white-space:pre-wrap;"></textarea><div style="font-size:13px;color:#64748b;text-align:left">You can scroll through your answer, review it, and make changes before submitting.</div>`;
+                    el.innerHTML+=`<textarea id="${f.id}" aria-label="Long written answer" placeholder="Start writing here... Write your seven sentences, then review them." style="box-sizing:border-box;display:block;width:100%;min-height:105px;max-height:155px;flex:1;border:1px solid #94a3b8;border-radius:10px;background:#f8fafc;resize:vertical;outline:none;padding:14px;font-size:18px;line-height:1.9;direction:ltr;text-align:left;white-space:pre-wrap;"></textarea><div style="font-size:13px;color:#64748b;text-align:left">You can scroll through your answer, review it, and make changes before submitting.</div>`;
                     longAnswers.appendChild(el);
                 }else{
                     el.style.cssText=`position:absolute;box-sizing:border-box;background:#fef08a;border:2px dashed #ca8a04;border-radius:5px;display:flex;align-items:center;justify-content:center;left:${f.x}%;top:${f.y}%;width:${fieldWidth};height:${fieldHeight};max-width:100%;overflow:hidden;`;
