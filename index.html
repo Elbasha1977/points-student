@@ -619,8 +619,19 @@ window.startStudentWorksheet = async function() {
                     taskTitle.textContent = field.taskTitle || 'Arrange the sentences';
                     taskTitle.style.cssText = 'font-size:17px;line-height:1.8;color:#1e3a8a;margin:0 0 12px;';
                     taskCard.appendChild(taskTitle);
+                    const instruction=document.createElement('p');
+                    instruction.textContent='Arrange all nine parts: Hi Ali, first, the seven sentences in order, and Bye for now, last.';
+                    instruction.style.cssText='color:#475569;line-height:1.7;margin:0 0 12px;';
+                    taskCard.appendChild(instruction);
                     const slots = document.createElement('div');
-                    slots.style.cssText = 'display:flex;flex-wrap:wrap;gap:9px;margin:12px 0;align-items:stretch;';
+                    slots.style.cssText = 'display:flex;flex-direction:column;gap:9px;margin:12px 0;align-items:stretch;';
+                    function makeFixedSlot(position,label){
+                        const slot=document.createElement('div');
+                        slot.style.cssText='display:flex;gap:10px;align-items:center;min-height:52px;padding:10px 12px;border:2px solid #86efac;border-radius:10px;background:#f0fdf4;';
+                        const number=document.createElement('b');number.textContent=position+'.';number.style.cssText='color:#166534;min-width:24px;';
+                        const text=document.createElement('span');text.textContent=label;text.style.cssText='flex:1;color:#166534;text-align:left;direction:ltr;font-weight:800;';
+                        slot.append(number,text);slots.appendChild(slot);
+                    }
                     function placeSentence(fieldId,slot) {
                         if (!fieldId) return;
                         const hidden = document.getElementById(fieldId);
@@ -649,9 +660,10 @@ window.startStudentWorksheet = async function() {
                         const hidden=document.createElement('input');
                         hidden.type='hidden';hidden.id=item.id;host.appendChild(hidden);
                     });
-                    for(let pos=1;pos<=taskFields.length;pos++){
+                    makeFixedSlot(1,'Hi Ali,');
+                    for(let pos=2;pos<=8;pos++){
                         const slot=document.createElement('div');
-                        slot.dataset.position=String(pos);slot.dataset.fieldId='';
+                        slot.dataset.position=String(pos-2);slot.dataset.fieldId='';
                         slot.style.cssText='display:flex;flex:1 1 240px;max-width:100%;box-sizing:border-box;gap:10px;align-items:center;min-height:58px;padding:10px 12px;border:2px dashed #93c5fd;border-radius:10px;background:#f8fbff;';
                         const number=document.createElement('b');number.textContent=pos+'.';number.style.cssText='color:#1d4ed8;min-width:24px;';
                         const text=document.createElement('span');text.className='drop-text';text.textContent='Drop a sentence here';text.style.cssText='flex:1;color:#64748b;text-align:left;direction:ltr;';
@@ -662,6 +674,7 @@ window.startStudentWorksheet = async function() {
                         slot.addEventListener('click',()=>{if(selectedDragCard)placeSentence(selectedDragCard,slot);});
                         slots.appendChild(slot);
                     }
+                    makeFixedSlot(9,'Bye for now,');
                     const bankLabel=document.createElement('div');bankLabel.textContent='Sentence cards — drag and drop';bankLabel.style.cssText='font-weight:800;color:#1e40af;margin:14px 0 8px;';
                     taskCard.appendChild(bankLabel);
                     const bank=document.createElement('div');bank.style.cssText='display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;';
@@ -676,6 +689,29 @@ window.startStudentWorksheet = async function() {
                     });
                     taskCard.appendChild(bank);
                     taskCard.appendChild(slots);
+                    const emailActions=document.createElement('div');emailActions.style.cssText='margin-top:12px;text-align:center;';
+                    const makeEmail=document.createElement('button');makeEmail.type='button';makeEmail.textContent='Make it an Email';
+                    makeEmail.style.cssText='padding:12px 20px;border:0;border-radius:10px;background:linear-gradient(120deg,#1d4ed8,#7c3aed);color:#fff;font-weight:800;font-size:16px;cursor:pointer;';
+                    const emailPreview=document.createElement('div');emailPreview.style.cssText='display:none;width:100%;max-width:680px;margin:14px auto 0;padding:20px;background:linear-gradient(135deg,#eff6ff,#fff 55%,#f0fdf4);border:2px solid #bfdbfe;border-radius:16px;text-align:left;direction:ltr;line-height:1.8;';
+                    makeEmail.addEventListener('click',()=>{
+                        const ordered=[];
+                        for(let pos=0;pos<=6;pos++){
+                            const slot=slots.querySelector('[data-position="'+pos+'"]');
+                            if(!slot||!slot.dataset.fieldId){alert('Please place all seven sentences in order first.');return;}
+                            const item=taskFields.find(x=>x.id===slot.dataset.fieldId);
+                            if(!item){alert('Please complete all seven sentence spaces.');return;}
+                            ordered.push(item.prompt);
+                        }
+                        emailPreview.replaceChildren();
+                        const greeting=document.createElement('div');greeting.textContent='Hi Ali,';greeting.style.cssText='font-size:22px;font-weight:800;color:#1d4ed8;';
+                        const body=document.createElement('p');body.style.cssText='font-size:19px;font-weight:700;line-height:1.9;margin:12px 0;';
+                        ordered.forEach((sentence,i)=>{const span=document.createElement('span');span.textContent=sentence+' ';span.style.color=['#1d4ed8','#0f766e','#7c3aed','#c2410c','#0369a1','#be123c','#4d7c0f'][i];body.appendChild(span);});
+                        const closing=document.createElement('div');closing.textContent='Bye for now,';closing.style.cssText='font-size:22px;font-weight:800;color:#1d4ed8;';
+                        emailPreview.append(greeting,body,closing);emailPreview.style.display='block';
+                        emailPreview.scrollIntoView({behavior:'smooth',block:'nearest'});
+                    });
+                    emailActions.appendChild(makeEmail);
+                    taskCard.append(emailActions,emailPreview);
                     const hint=document.createElement('small');hint.textContent='On a touch screen: tap a sentence card, then tap its destination slot.';hint.style.cssText='display:block;color:#64748b;margin-top:10px;';
                     taskCard.appendChild(hint);
                     host.appendChild(taskCard);
