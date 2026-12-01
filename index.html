@@ -1723,7 +1723,7 @@ async function showHomeworkCertificates(){
  stage.innerHTML=area.innerHTML;
  stage.querySelectorAll(".homework-certificate").forEach(el=>{el.style.width="297mm";el.style.height="190mm";el.style.minHeight="190mm";el.style.maxHeight="190mm";});
  const viewport=modal.querySelector(".hcm-viewport");
- function fit(){const first=stage.querySelector(".homework-certificate");if(!first)return;stage.style.width="297mm";stage.style.transformOrigin="top left";const natural=first.getBoundingClientRect().width;const scale=Math.min(1,(viewport.clientWidth-12)/natural);stage.style.transform="scale("+scale+")";viewport.style.height=(first.getBoundingClientRect().height*scale+16)+"px";}
+ function fit(){const first=stage.querySelector(".homework-certificate");if(!first)return;stage.style.width="297mm";stage.style.transformOrigin="top left";const natural=first.offsetWidth;const naturalHeight=first.offsetHeight;const scale=Math.min(1,(viewport.clientWidth-12)/natural);stage.style.transform="scale("+scale+")";viewport.style.height=(naturalHeight*scale+16)+"px";}
  modal._fit=fit;requestAnimationFrame(()=>{fit();stage.querySelectorAll("img").forEach(img=>img.addEventListener("load",fit,{once:true}));});
  window.addEventListener("resize",fit);
 }
