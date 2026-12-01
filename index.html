@@ -1720,30 +1720,62 @@ async function showHomeworkCertificates(){
  previewWindow.document.open();
  previewWindow.document.write("<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>معاينة شهادة الطالب - POINTS</title>"+styleMarkup+"<style>html,body{margin:0!important;background:#eef2f7!important}body{padding:12px!important}.preview-tools{position:sticky;top:0;z-index:99;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px;background:#eef2f7}.preview-tools button{border:0;border-radius:12px;padding:12px 18px;background:#1d4ed8;color:white;font-weight:900;font-size:16px}.preview-viewport{width:100%;overflow:auto;background:#fff;padding:8px;box-sizing:border-box}.preview-stage{width:297mm;transform-origin:top left}#homeworkCertificatePrintArea{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:297mm!important;background:#fff!important}#homeworkCertificatePrintArea .homework-certificate{display:flex!important;visibility:visible!important;opacity:1!important;box-sizing:border-box!important;width:297mm!important;height:auto!important;min-height:210mm!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important;justify-content:flex-start!important;gap:2mm!important;padding:5mm 9mm 8mm!important;margin:0!important;background-color:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.preview-note{font-size:13px;text-align:center;color:#334155;padding:4px}@media print{.preview-tools,.preview-note{display:none!important}html,body{padding:0!important;background:#fff!important}.preview-viewport{overflow:visible!important;padding:0!important}.preview-stage{transform:none!important}}</style></head><body><div class='preview-tools'><button type='button' onclick='window.print()'>📤 مشاركة / حفظ PDF</button><button type='button' onclick='window.print()'>🖨️ طباعة</button><button type='button' onclick='window.close()'>✕ إغلاق</button></div><div class='preview-note'>للمشاركة على الهاتف: اختر «مشاركة» من شاشة الطباعة ثم WhatsApp</div><div class='preview-viewport'><div class='preview-stage'><div id='homeworkCertificatePrintArea'>"+area.innerHTML+"</div></div></div><script>(function(){const stage=document.querySelector('.preview-stage'),view=document.querySelector('.preview-viewport'),card=stage.querySelector('.homework-certificate');function fit(){if(!card)return;const w=card.offsetWidth||1122,h=card.getBoundingClientRect().height||card.scrollHeight||794;const scale=Math.min(1,(view.clientWidth-16)/w);stage.style.transform='scale('+scale+')';view.style.height=(h*scale+20)+'px';}function waitImages(){return Promise.all(Array.from(card.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,10000);})));}Promise.all([waitImages(),document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()]).then(()=>{fit();setTimeout(fit,300);});window.addEventListener('resize',fit);})();<\\/script></body></html>");
  previewWindow.document.close();
-}async function downloadOrShareHomeworkCertificates(){
+}async function loadHomeworkPdfLibrary(){
+ if(window.html2canvas&&window.jspdf?.jsPDF)return;
+ if(window.__pointsPdfLibPromise)return window.__pointsPdfLibPromise;
+ window.__pointsPdfLibPromise=(async()=>{
+  const load=src=>new Promise((resolve,reject)=>{
+   const existing=Array.from(document.scripts).find(x=>x.src===src);
+   if(existing){if(existing.dataset.loaded==="1"){resolve();return;}existing.addEventListener("load",resolve,{once:true});existing.addEventListener("error",()=>reject(new Error("تعذر تحميل مكتبة تجهيز الشهادة")), {once:true});return;}
+   const script=document.createElement("script");script.src=src;script.async=true;
+   script.onload=()=>{script.dataset.loaded="1";resolve();};
+   script.onerror=()=>reject(new Error("تعذر تحميل مكتبة تجهيز الشهادة. تحقق من اتصال الإنترنت ثم أعد المحاولة."));
+   document.head.appendChild(script);
+  });
+  await load("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  await load("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  if(!window.html2canvas||!window.jspdf?.jsPDF)throw new Error("لم تكتمل تهيئة مكتبة PDF.");
+ })().catch(e=>{window.__pointsPdfLibPromise=null;throw e;});
+ return window.__pointsPdfLibPromise;
+}
+async function downloadOrShareHomeworkCertificates(){
  const modal=document.getElementById("homeworkCertificateMobilePreview"),stage=modal?.querySelector(".hcm-stage");
- if(!stage)return;
- const btn=modal.querySelector(".hcm-actions button");
+ const card=stage?.querySelector(".homework-certificate");
+ if(!card){alert("لم يتم العثور على الشهادة في نافذة العرض. أغلق النافذة وافتح الشهادة من جديد.");return;}
+ const btn=Array.from(modal.querySelectorAll(".hcm-actions button")).find(b=>/PDF|مشاركة/.test(b.textContent))||modal.querySelector(".hcm-actions button");
+ let canvas=null;
  try{
-  btn.disabled=true;btn.textContent="⏳ جارٍ تجهيز ملف PDF...";
+  if(btn){btn.disabled=true;btn.textContent="⏳ جارٍ تجهيز صورة الشهادة الأصلية...";}
   await loadHomeworkPdfLibrary();
-  const imgs=Array.from(stage.querySelectorAll("img"));
-  await Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});})));
-  const clone=document.createElement("div");clone.style.cssText="position:fixed;left:-12000px;top:0;width:297mm;background:#fff;z-index:-1";
-  clone.innerHTML=stage.innerHTML;document.body.appendChild(clone);
-  clone.querySelectorAll(".homework-certificate").forEach(el=>{el.style.width="297mm";el.style.height="190mm";el.style.minHeight="190mm";el.style.maxHeight="190mm";el.style.margin="0";el.style.breakAfter="page";});
-  const options={margin:0,filename:"POINTS-Homework-Certificate.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:"#ffffff",logging:false},jsPDF:{unit:"mm",format:"a4",orientation:"landscape"},pagebreak:{mode:["css","legacy"]}};
-  const worker=window.html2pdf().set(options).from(clone).toPdf();
-  const pdf=await worker.outputPdf("blob");clone.remove();
-  const file=new File([pdf],"POINTS-Homework-Certificate.pdf",{type:"application/pdf"});
-  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+  if(document.fonts?.ready)await document.fonts.ready;
+  const imgs=Array.from(card.querySelectorAll("img"));
+  await Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{
+   img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});setTimeout(resolve,12000);
+  })));
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const width=card.offsetWidth,height=card.offsetHeight;
+  if(!width||!height)throw new Error("الشهادة غير ظاهرة حاليًا. أعد فتح نافذة العرض ثم حاول مرة أخرى.");
+  canvas=await window.html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:"#ffffff",logging:false,removeContainer:true,scrollX:0,scrollY:0,onclone:doc=>{
+   const cloned=doc.querySelector("#homeworkCertificateMobilePreview .homework-certificate");
+   if(cloned){cloned.style.transform="none";cloned.style.width=width+"px";cloned.style.height=height+"px";cloned.style.minHeight=height+"px";cloned.style.maxHeight=height+"px";cloned.style.overflow="hidden";cloned.style.backgroundColor="#f0f9ff";}
+  }});
+  if(!canvas.width||!canvas.height)throw new Error("تعذر تصوير الشهادة.");
+  const png=canvas.toDataURL("image/png");
+  const JsPDF=window.jspdf.jsPDF;
+  const pdf=new JsPDF({orientation:"landscape",unit:"mm",format:"a4",compress:true});
+  const pageW=297,pageH=210,ratio=Math.min(pageW/canvas.width,pageH/canvas.height);
+  const imageW=canvas.width*ratio,imageH=canvas.height*ratio;
+  pdf.addImage(png,"PNG",(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,"FAST");
+  const blob=pdf.output("blob");
+  const file=new File([blob],"POINTS-Homework-Certificate.pdf",{type:"application/pdf"});
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
    await navigator.share({files:[file],title:"شهادة تقدير - POINTS",text:"شهادة تقدير من منصة بوينت التعليمية"});
   }else{
-   const url=URL.createObjectURL(pdf),a=document.createElement("a");a.href=url;a.download="POINTS-Homework-Certificate.pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
-   alert("تم تجهيز ملف PDF. بعد حفظه يمكنك فتحه واختيار مشاركة ثم WhatsApp.");
+   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   alert("تم تجهيز الشهادة في ملف PDF مطابق لتصميم العرض. افتح الملف ثم اختر مشاركة لإرساله عبر WhatsApp.");
   }
- }catch(e){alert("تعذر تجهيز أو مشاركة ملف PDF: "+(e?.message||e));}
- finally{if(btn){btn.disabled=false;btn.textContent="📄 حفظ PDF / مشاركة";}}
+ }catch(e){alert("تعذر تجهيز أو مشاركة الشهادة: "+(e?.message||e));}
+ finally{if(canvas){canvas.width=1;canvas.height=1;}if(btn){btn.disabled=false;btn.textContent="📄 حفظ PDF / مشاركة";}}
 }
 async function printMyHomeworkCertificates(){
  const list=Array.isArray(window.__issuedHomeworkCertificates)?window.__issuedHomeworkCertificates:[];
