@@ -131,6 +131,19 @@ body{margin:0;background:linear-gradient(135deg,#dbeafe,#c7d2fe);padding:14px;mi
 .homework-certificate .hc-qr-caption{font-size:11px;line-height:1.6;color:#0f766e;font-weight:900;max-width:40mm}
 .homework-certificate .hc-footer{display:flex;justify-content:space-around;gap:12mm;width:100%;margin:5mm 0 0;text-align:center}
 .homework-certificate .hc-sign{width:42%;padding-top:3mm;border-top:1px solid #64748b;font-size:13px;font-weight:900;line-height:1.6}
+
+/* معاينة الشهادة على الهاتف مع الحفاظ على مقاسها الأصلي */
+#homeworkCertificateMobilePreview{position:fixed;inset:0;z-index:9999999;direction:rtl}
+#homeworkCertificateMobilePreview .hcm-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;padding:10px}
+#homeworkCertificateMobilePreview .hcm-panel{width:min(100%,1100px);max-height:96vh;overflow:auto;background:#f1f5f9;border-radius:16px;padding:10px}
+#homeworkCertificateMobilePreview .hcm-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:#f1f5f9;padding:4px}
+#homeworkCertificateMobilePreview .hcm-actions button{border:0;border-radius:10px;padding:12px 15px;background:#1d4ed8;color:#fff;font-weight:900;font-size:15px}
+#homeworkCertificateMobilePreview .hcm-actions button:disabled{opacity:.6}
+#homeworkCertificateMobilePreview .hcm-hint{text-align:center;color:#334155;font-size:13px;font-weight:bold;padding:7px}
+#homeworkCertificateMobilePreview .hcm-viewport{width:100%;overflow:auto;min-height:80px;background:#e2e8f0;border-radius:10px;padding:8px;touch-action:pan-x pan-y}
+#homeworkCertificateMobilePreview .hcm-stage{width:297mm;transform-origin:top left}
+#homeworkCertificateMobilePreview #homeworkCertificatePrintArea{display:block!important}
+#homeworkCertificateMobilePreview .homework-certificate{width:297mm!important;height:190mm!important;min-height:190mm!important;max-height:190mm!important;flex:none!important}
 @media print{
  @page{size:A4 landscape;margin:0}
  html,body{width:297mm!important;height:210mm!important;min-height:210mm!important;max-height:210mm!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
@@ -1690,8 +1703,60 @@ async function issueMyHomeworkCertificates(){
   if(data.success!==true)throw new Error("لم يؤكد الخادم إصدار الشهادات.");
   if(!Array.isArray(data.certificates)||!data.certificates.length){box.innerHTML="<div class='homework-honor-row'><b>لم تصل بعد إلى الحد الأدنى للحصول على شهادة.</b><br>نقاط واجباتك الحالية: "+Number(data.homeworkPoints||0).toLocaleString("ar-QA")+" نقطة.</div>";return;}
   window.__issuedHomeworkCertificates=data.certificates;
-  box.innerHTML="<div class='homework-honor-row'><h3 style='color:#166534;margin-top:0'>🎉 تم إصدار شهاداتك بنجاح</h3><p>عدد الواجبات المعتمدة: <b>"+Number(data.assignments||0)+"</b> — نقاط الواجبات: <b>"+Number(data.homeworkPoints||0).toLocaleString("ar-QA")+"</b></p><p>يمكنك طباعة الشهادات أو حفظها بصيغة PDF، ثم إحضارها للمعلم للتوقيع والختم الشخصي.</p><button class='action-btn success' type='button' onclick='printMyHomeworkCertificates()' style='width:100%'>🖨️ طباعة / حفظ الشهادات PDF</button></div>";
+  box.innerHTML="<div class='homework-honor-row'><h3 style='color:#166534;margin-top:0'>🎉 تم إصدار شهاداتك بنجاح</h3><p>عدد الواجبات المعتمدة: <b>"+Number(data.assignments||0)+"</b> — نقاط الواجبات: <b>"+Number(data.homeworkPoints||0).toLocaleString("ar-QA")+"</b></p><p>يمكنك طباعة الشهادات أو حفظها بصيغة PDF، ثم إحضارها للمعلم للتوقيع والختم الشخصي.</p><button class='action-btn success' type='button' onclick='showHomeworkCertificates()' style='width:100%'>🎓 عرض الشهادة وحفظها أو مشاركتها</button></div>";
  }catch(e){box.innerHTML="<b style='color:#b91c1c'>تعذر إصدار الشهادات: "+safeStudentResult(e.message||e)+"</b>";}
+}
+async function showHomeworkCertificates(){
+ const list=Array.isArray(window.__issuedHomeworkCertificates)?window.__issuedHomeworkCertificates:[];
+ if(!list.length)return;
+ // أنشئ نفس محتوى الشهادة المستخدم للطباعة المكتبية، ثم اعرضه داخل معاينة قابلة للتصغير على الهاتف.
+ let area=document.getElementById("homeworkCertificatePrintArea");
+ if(!area){area=document.createElement("div");area.id="homeworkCertificatePrintArea";document.body.appendChild(area);}
+ const name=document.getElementById("stName")?.value||window.currentStudentIdentity?.studentName||"";
+ const cls=document.getElementById("stClass")?.value||window.currentStudentIdentity?.studentClass||"";
+ area.innerHTML=list.map(c=>{const code=String(c.verificationCode||"").trim();const qr="https://api.qrserver.com/v1/create-qr-code/?format=png&size=420x420&margin=2&ecc=H&data="+encodeURIComponent(code);return "<article class='homework-certificate' dir='rtl'><div class='hc-header'><div class='hc-url-top'>https://student.abuhazem.com</div><div class='hc-title-panel'><div class='hc-main-brand'>موقع بوينت التعليمي (POINTS)</div><div class='hc-sub-brand'>منصة النقاط والتحفيز التعليمي</div></div></div><div class='hc-english'><span><i class='hc-badge-icon'>🔤</i><b>ABC</b></span><span><i class='hc-badge-icon'>📚</i><b>BOOKS</b></span><span><i class='hc-badge-icon'>🏫</i><b>SCHOOL</b></span><span><i class='hc-badge-icon'>📝</i><b>ENGLISH</b></span><span><i class='hc-badge-icon'>⭐</i><b>POINTS</b></span><span><i class='hc-badge-icon'>⭐</i><b>POINTS</b></span></div><div class='hc-school'>"+safeStudentResult(c.schoolName)+"</div><div class='hc-title'>🏆 شهادة تقدير 🏆</div><div style='font-size:19px;color:#475569;font-weight:bold'>تُمنح هذه الشهادة بكل فخر إلى الطالب</div><div class='hc-name'>"+safeStudentResult(name)+"</div><div style='font-size:18px;font-weight:bold'>الصف: "+safeStudentResult(cls)+"</div><div class='hc-tier'>"+safeStudentResult(c.tierTitle)+"</div><div class='hc-text'>"+safeStudentResult(c.message)+"</div><div class='hc-stats'><div class='hc-stat'>⭐ نقاط الواجبات: "+Number(c.homeworkPoints||0).toLocaleString("ar-QA")+"</div><div class='hc-stat'>📚 عدد الواجبات المعتمدة: "+Number(c.homeworkAssignments||0).toLocaleString("ar-QA")+"</div></div><div class='hc-date'>تاريخ الإصدار: "+safeStudentResult(c.issuedAtText)+"</div><div class='hc-qr-wrap'><img class='hc-qr' src='"+qr+"' alt='QR'><div class='hc-qr-caption' style='font-size:15px;max-width:55mm;color:#0f172a'>كود التحقق لهذه الشهادة<br><strong style='font-size:20px;letter-spacing:2px;direction:ltr;display:inline-block;margin-top:3mm;color:#1d4ed8'>"+safeStudentResult(code)+"</strong></div></div><div class='hc-footer' style='margin-top:2mm'><div class='hc-sign'>توقيع المعلم وختمه الشخصي<br>"+safeStudentResult(c.teacherName||"معلم المادة")+"</div><div class='hc-sign'>إدارة المدرسة<br>"+safeStudentResult(c.schoolName)+"</div></div><div style='margin-top:1mm;color:#b45309;font-weight:1000;font-size:16px'>✨ بالعلم والاجتهاد نرتقي ✨</div><div class='hc-issued-panel'>صدرت إلكترونياً من موقع بوينت التعليمي (POINTS) — منصة النقاط والتحفيز التعليمي</div></article>";}).join("");
+ const prior=document.getElementById("homeworkCertificateMobilePreview");if(prior)prior.remove();
+ const modal=document.createElement("div");modal.id="homeworkCertificateMobilePreview";
+ modal.innerHTML="<div class='hcm-backdrop'><div class='hcm-panel'><div class='hcm-actions'><button type='button' onclick='downloadOrShareHomeworkCertificates()'>📄 حفظ PDF / مشاركة</button><button type='button' onclick='printMyHomeworkCertificates()'>🖨️ طباعة</button><button type='button' onclick='document.getElementById("homeworkCertificateMobilePreview").remove()'>✕ إغلاق</button></div><div class='hcm-hint'>يمكنك تكبير الشهادة بإصبعين، أو حفظها ومشاركتها عبر WhatsApp</div><div class='hcm-viewport'><div class='hcm-stage'></div></div></div></div>";
+ document.body.appendChild(modal);
+ const stage=modal.querySelector(".hcm-stage");
+ stage.innerHTML=area.innerHTML;
+ stage.querySelectorAll(".homework-certificate").forEach(el=>{el.style.width="297mm";el.style.height="190mm";el.style.minHeight="190mm";el.style.maxHeight="190mm";});
+ const viewport=modal.querySelector(".hcm-viewport");
+ function fit(){const first=stage.querySelector(".homework-certificate");if(!first)return;stage.style.width="297mm";stage.style.transformOrigin="top left";const natural=first.getBoundingClientRect().width;const scale=Math.min(1,(viewport.clientWidth-12)/natural);stage.style.transform="scale("+scale+")";viewport.style.height=(first.getBoundingClientRect().height*scale+16)+"px";}
+ modal._fit=fit;requestAnimationFrame(()=>{fit();stage.querySelectorAll("img").forEach(img=>img.addEventListener("load",fit,{once:true}));});
+ window.addEventListener("resize",fit);
+}
+async function loadHomeworkPdfLibrary(){
+ if(window.html2pdf)return;
+ if(window.__homeworkPdfLoading)return window.__homeworkPdfLoading;
+ window.__homeworkPdfLoading=new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js";script.onload=()=>resolve();script.onerror=()=>reject(new Error("تعذر تحميل أداة إنشاء PDF. تحقق من اتصال الإنترنت."));document.head.appendChild(script);});
+ return window.__homeworkPdfLoading;
+}
+async function downloadOrShareHomeworkCertificates(){
+ const modal=document.getElementById("homeworkCertificateMobilePreview"),stage=modal?.querySelector(".hcm-stage");
+ if(!stage)return;
+ const btn=modal.querySelector(".hcm-actions button");
+ try{
+  btn.disabled=true;btn.textContent="⏳ جارٍ تجهيز ملف PDF...";
+  await loadHomeworkPdfLibrary();
+  const imgs=Array.from(stage.querySelectorAll("img"));
+  await Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});})));
+  const clone=document.createElement("div");clone.style.cssText="position:fixed;left:-12000px;top:0;width:297mm;background:#fff;z-index:-1";
+  clone.innerHTML=stage.innerHTML;document.body.appendChild(clone);
+  clone.querySelectorAll(".homework-certificate").forEach(el=>{el.style.width="297mm";el.style.height="190mm";el.style.minHeight="190mm";el.style.maxHeight="190mm";el.style.margin="0";el.style.breakAfter="page";});
+  const options={margin:0,filename:"POINTS-Homework-Certificate.pdf",image:{type:"jpeg",quality:0.98},html2canvas:{scale:2,useCORS:true,allowTaint:false,backgroundColor:"#ffffff",logging:false},jsPDF:{unit:"mm",format:"a4",orientation:"landscape"},pagebreak:{mode:["css","legacy"]}};
+  const worker=window.html2pdf().set(options).from(clone).toPdf();
+  const pdf=await worker.outputPdf("blob");clone.remove();
+  const file=new File([pdf],"POINTS-Homework-Certificate.pdf",{type:"application/pdf"});
+  if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:"شهادة تقدير - POINTS",text:"شهادة تقدير من منصة بوينت التعليمية"});
+  }else{
+   const url=URL.createObjectURL(pdf),a=document.createElement("a");a.href=url;a.download="POINTS-Homework-Certificate.pdf";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   alert("تم تجهيز ملف PDF. بعد حفظه يمكنك فتحه واختيار مشاركة ثم WhatsApp.");
+  }
+ }catch(e){alert("تعذر تجهيز أو مشاركة ملف PDF: "+(e?.message||e));}
+ finally{if(btn){btn.disabled=false;btn.textContent="📄 حفظ PDF / مشاركة";}}
 }
 async function printMyHomeworkCertificates(){
  const list=Array.isArray(window.__issuedHomeworkCertificates)?window.__issuedHomeworkCertificates:[];
