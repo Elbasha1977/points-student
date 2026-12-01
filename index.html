@@ -970,9 +970,19 @@ window.submitStudentAnswers = async function(autoSubmit=false) {
         answers[f.id]=value;
         if(!value)unanswered.push(index+1);
     });
-    if(unanswered.length&&!autoSubmit&&!window.__worksheetTimeExpired){
-        alert('Please answer all questions first. Unanswered questions: '+unanswered.join('، '));
-        const first=document.getElementById(fields[unanswered[0]-1].id);if(first)first.focus();return;
+    if(!autoSubmit&&!window.__worksheetTimeExpired){
+        const answeredCount=fields.length-unanswered.length;
+        const minimumAnswered=Math.ceil(fields.length*0.5);
+        if(answeredCount<minimumAnswered){
+            alert('لا يمكن إرسال الملزمة الآن. يجب حل 50% على الأقل من الأسئلة.\nأجبت عن '+answeredCount+' من '+fields.length+' سؤالًا، ويتبقى '+unanswered.length+' سؤالًا.');
+            const firstUnanswered=unanswered.length?document.getElementById(fields[unanswered[0]-1].id):null;
+            if(firstUnanswered)firstUnanswered.focus();
+            return;
+        }
+        if(unanswered.length){
+            const confirmed=confirm('هل تريد إرسال الملزمة الآن؟\n\nلقد أجبت عن '+answeredCount+' من '+fields.length+' سؤالًا.\nيتبقى '+unanswered.length+' سؤالًا دون إجابة.\n\nإذا اخترت موافق فسيتم إرسال إجاباتك الحالية ولن تتمكن من تعديلها.');
+            if(!confirmed)return;
+        }
     }
     if(btn){btn.disabled=true;btn.textContent=autoSubmit?'⏳ Time is up. Submitting...':'⏳ Submitting answers...';}
     try{
