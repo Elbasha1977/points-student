@@ -977,26 +977,11 @@ window.submitStudentAnswers = async function(autoSubmit=false) {
     const btn=document.querySelector('#stSubmitArea button');
     const fields=Array.isArray(window.currentStudentWorksheet&&window.currentStudentWorksheet.fields)?window.currentStudentWorksheet.fields:[];
     if(!fields.length){alert('The worksheet cannot be submitted because its questions did not load correctly.');return;}
-    const answers={},unanswered=[];
-    fields.forEach((f,index)=>{
-        const input=document.getElementById(f.id);const value=input?String(input.value==null?'':input.value).trim():'';
-        answers[f.id]=value;
-        if(!value)unanswered.push(index+1);
+    const answers={};
+    fields.forEach(f=>{
+        const input=document.getElementById(f.id);
+        answers[f.id]=input?String(input.value==null?'':input.value).trim():'';
     });
-    if(!autoSubmit&&!window.__worksheetTimeExpired){
-        const answeredCount=fields.length-unanswered.length;
-        const minimumAnswered=Math.ceil(fields.length*0.5);
-        if(answeredCount<minimumAnswered){
-            alert('لا يمكن إرسال الملزمة الآن. يجب حل 50% على الأقل من الأسئلة.\nأجبت عن '+answeredCount+' من '+fields.length+' سؤالًا، ويتبقى '+unanswered.length+' سؤالًا.');
-            const firstUnanswered=unanswered.length?document.getElementById(fields[unanswered[0]-1].id):null;
-            if(firstUnanswered)firstUnanswered.focus();
-            return;
-        }
-        if(unanswered.length){
-            const confirmed=confirm('هل تريد إرسال الملزمة الآن؟\n\nلقد أجبت عن '+answeredCount+' من '+fields.length+' سؤالًا.\nيتبقى '+unanswered.length+' سؤالًا دون إجابة.\n\nإذا اخترت موافق فسيتم إرسال إجاباتك الحالية ولن تتمكن من تعديلها.');
-            if(!confirmed)return;
-        }
-    }
     if(btn){btn.disabled=true;btn.textContent=autoSubmit?'⏳ Time is up. Submitting...':'⏳ Submitting answers...';}
     try{
         const worksheetId=new URLSearchParams(window.location.search).get('id');
