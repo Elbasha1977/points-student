@@ -1,0 +1,2035 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#071B3A">
+<title>POINTS | بوابة الطالب</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-functions-compat.js"></script>
+<style>
+*{box-sizing:border-box;font-family:Tahoma,Arial}
+body{margin:0;background:linear-gradient(135deg,#dbeafe,#c7d2fe);padding:14px;min-height:100vh}
+.container{max-width:950px;margin:auto}
+.header{background:white;border-radius:22px;padding:22px;text-align:center;box-shadow:0 5px 20px #0001}
+.header h1{color:#4338ca;margin:0 0 8px}
+.section{background:white;border-radius:18px;padding:20px;margin-top:18px;box-shadow:0 5px 20px #0001}
+.section h2{color:#4338ca;margin:0 0 16px}
+.action-btn{padding:14px 18px;border:0;border-radius:13px;color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
+.action-btn.primary{background:linear-gradient(135deg,#4338ca,#6366f1)}
+.action-btn.success{background:linear-gradient(135deg,#16a34a,#22c55e)}
+.action-btn:disabled{opacity:.55;cursor:not-allowed}
+#stImg{width:100%;max-width:100%;height:auto;display:block;border-radius:10px}
+
+@media (max-width: 600px) {
+  #stWorkspace { padding: 8px !important; overflow-x: hidden !important; }
+  #stImgContainer { display:block !important; width:100% !important; max-width:100% !important; }
+  #stImg { width:100% !important; max-width:100% !important; height:auto !important; }
+  #stFields { width:100% !important; height:100% !important; }
+  #stFields > div { max-width:100%; min-width:0; }
+  #stFields input, #stFields textarea { font-size:clamp(10px,2.5vw,16px) !important; }
+  #stInfoForm, #stSubmitArea { padding:14px !important; }
+}
+
+@keyframes qhunterFloat{0%{transform:translate(-34px,-10px) rotate(-7deg)}50%{transform:translate(34px,7px) rotate(7deg)}100%{transform:translate(-20px,12px) rotate(-5deg)}}
+@media(prefers-reduced-motion:reduce){#questionHunterPanel *{animation:none!important;transition:none!important}}
+
+/* نافذة إجازة الطالب */
+#studentHolidayModal{display:none;position:fixed;inset:0;z-index:999999;align-items:center;justify-content:center;padding:18px;direction:rtl}
+#studentHolidayModal .student-holiday-backdrop{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.72);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+#studentHolidayModal .student-holiday-card{position:relative;overflow:hidden;width:min(680px,96vw);max-height:92vh;overflow-y:auto;text-align:center;padding:clamp(22px,5vw,42px);border:5px solid #fff;border-radius:32px;background:linear-gradient(145deg,#fff7ad 0%,#fff 38%,#d9f7ff 100%);box-shadow:0 24px 80px rgba(0,0,0,.38);animation:studentHolidayPop .35s ease-out}
+#studentHolidayModal .student-holiday-card:before,#studentHolidayModal .student-holiday-card:after{content:"";position:absolute;border-radius:50%;pointer-events:none;opacity:.22}
+#studentHolidayModal .student-holiday-card:before{width:190px;height:190px;background:#facc15;top:-105px;right:-65px}
+#studentHolidayModal .student-holiday-card:after{width:160px;height:160px;background:#38bdf8;bottom:-95px;left:-55px}
+#studentHolidayModal .student-holiday-sparkles{position:relative;font-size:24px;margin-bottom:6px}
+#studentHolidayModal .student-holiday-icon{position:relative;font-size:clamp(42px,8vw,68px);line-height:1.25;margin:4px 0 10px}
+#studentHolidayModal .student-holiday-ribbon{position:relative;display:inline-block;padding:8px 22px;border-radius:999px;background:linear-gradient(90deg,#f97316,#facc15);color:#713f12;font-size:16px;font-weight:900;box-shadow:0 4px 12px #f59e0b55}
+#studentHolidayModal h2{position:relative;margin:17px 0 10px;color:#1d4ed8;font-size:clamp(26px,5vw,38px);font-weight:900;line-height:1.4}
+#studentHolidayModal .student-holiday-greeting{position:relative;margin:8px 0;color:#0f766e;font-size:22px;font-weight:900}
+#studentHolidayModal .student-holiday-message{position:relative;margin:12px 0;padding:18px 20px;border-radius:20px;background:rgba(255,255,255,.88);color:#334155;font-size:clamp(17px,3vw,21px);font-weight:700;line-height:2}
+#studentHolidayModal .student-holiday-note{position:relative;margin:12px 0;padding:12px;border-radius:16px;background:#dcfce7;color:#166534;font-size:17px;font-weight:800;line-height:1.8}
+#studentHolidayModal .student-holiday-footer{position:relative;margin:14px 0;color:#7c3aed;font-size:clamp(18px,3vw,23px);font-weight:900;line-height:1.7}
+#studentHolidayModal .student-holiday-close{position:relative;margin-top:8px;padding:14px 30px;border:0;border-radius:16px;background:linear-gradient(100deg,#0f766e,#14b8a6);color:white;font-size:19px;font-weight:900;cursor:pointer;box-shadow:0 7px 18px #0f766e44}
+#studentHolidayModal .student-holiday-close:active{transform:scale(.98)}
+@keyframes studentHolidayPop{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:480px){#studentHolidayModal{padding:8px}#studentHolidayModal .student-holiday-backdrop{padding:8px}#studentHolidayModal .student-holiday-card{border-radius:24px;padding:20px 16px}}
+@media(prefers-reduced-motion:reduce){#studentHolidayModal .student-holiday-card{animation:none}}
+
+/* تقرير نتيجة الملزمة الإثرائية */
+#stSuccess{padding:0!important;overflow:hidden;background:#071b3a!important;border:3px solid #fbbf24}
+.worksheet-report{position:relative;overflow:hidden;padding:clamp(16px,3vw,30px);color:#172554;background:radial-gradient(circle at 12% 8%,#60a5fa 0,transparent 27%),radial-gradient(circle at 90% 12%,#c4b5fd 0,transparent 28%),linear-gradient(145deg,#eff6ff 0%,#f5f3ff 48%,#fff7ed 100%);text-align:center}
+.worksheet-report:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.28;background-image:radial-gradient(#f59e0b 1.5px,transparent 1.5px);background-size:24px 24px}
+.worksheet-report-top,.worksheet-report-student,.worksheet-report-score,.worksheet-report-status,.worksheet-report-message,.worksheet-report-close{position:relative;z-index:1}
+.worksheet-report-top{padding:20px 14px;border-radius:22px;color:#fff;background:linear-gradient(120deg,#1e3a8a,#4338ca 55%,#7c3aed);box-shadow:0 9px 22px #312e8155;border:2px solid #fcd34d}
+.worksheet-report-trophy{font-size:44px;line-height:1.2}
+.worksheet-report-kicker{font-size:clamp(19px,3vw,27px);font-weight:900;color:#fde68a}
+.worksheet-report-top h2{margin:10px 0 5px;color:#fff;font-size:clamp(21px,4vw,32px);line-height:1.5}
+.worksheet-report-top p{margin:4px 0 0;color:#e0e7ff;font-weight:700}
+.worksheet-report-student{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:14px 0}
+.worksheet-report-student>div{padding:13px 8px;border:1px solid #bfdbfe;border-radius:15px;background:#fff;box-shadow:0 4px 12px #1e3a8a12;min-width:0}
+.worksheet-report-student span,.worksheet-report-score span{display:block;color:#64748b;font-size:13px;font-weight:700;margin-bottom:5px}
+.worksheet-report-student b{display:block;color:#1e3a8a;font-size:clamp(14px,2.5vw,18px);overflow-wrap:anywhere}
+.worksheet-report-score{display:flex;align-items:center;justify-content:center;gap:20px;padding:20px;margin:12px 0;border:2px solid #c4b5fd;border-radius:22px;background:linear-gradient(120deg,#fff,#ede9fe);box-shadow:0 7px 18px #6d28d922}
+.worksheet-report-score strong{display:block;color:#7e22ce;font-size:clamp(35px,7vw,56px);font-weight:1000;line-height:1.2}
+.worksheet-report-score small{display:block;margin-top:5px;color:#166534;font-size:20px;font-weight:900}
+.worksheet-report-medal{font-size:clamp(44px,8vw,68px);filter:drop-shadow(0 5px 4px #f59e0b55)}
+.worksheet-report-status{padding:15px;border:2px solid #86efac;border-radius:17px;background:linear-gradient(100deg,#f0fdf4,#dcfce7);color:#166534;font-size:clamp(15px,2.7vw,20px);font-weight:900;line-height:1.7}
+.worksheet-report-message{margin:13px 0;padding:13px;border-radius:15px;background:#fff;color:#4338ca;font-weight:800;line-height:1.8}
+.worksheet-report-close{min-width:min(280px,100%);margin:7px auto 0;padding:14px 34px;border:2px solid #fff;border-radius:999px;background:linear-gradient(100deg,#b91c1c,#ef4444);color:#fff;font-size:22px;font-weight:900;cursor:pointer;box-shadow:0 7px 0 #7f1d1d,0 10px 20px #7f1d1d44}
+.worksheet-report-close:active{transform:translateY(3px);box-shadow:0 4px 0 #7f1d1d}
+@media(max-width:600px){.worksheet-report-student{grid-template-columns:1fr}.worksheet-report-score{gap:10px}.worksheet-report{padding:12px}}
+
+
+
+/* شهادات تقدير الواجبات المنزلية - تصميم صفحة واحدة */
+#homeworkCertificatePrintArea{display:none!important}
+.homework-honor-row{padding:12px;margin:8px 0;background:#fff;border:1px solid #ddd6fe;border-radius:12px;line-height:1.8}
+.homework-certificate{
+ position:relative;isolation:isolate;box-sizing:border-box;
+ width:100%;height:190mm;min-height:190mm;max-height:190mm;overflow:hidden;
+ padding:8mm 13mm;margin:0 auto;
+ background:radial-gradient(circle at 4% 8%,#dbeafe 0 11%,transparent 11.5%),radial-gradient(circle at 96% 8%,#fce7f3 0 11%,transparent 11.5%),radial-gradient(circle at 4% 92%,#dcfce7 0 12%,transparent 12.5%),radial-gradient(circle at 96% 92%,#fff7ed 0 11%,transparent 11.5%),linear-gradient(135deg,#ffffff 0%,#f0f9ff 48%,#fff 100%);
+ background-color:#fff!important;color:#172554!important;text-align:center;border:2mm double #38bdf8;
+ box-shadow:inset 0 0 0 1mm #fbbf24;font-family:Tahoma,Arial,sans-serif;
+ display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+ -webkit-print-color-adjust:exact;print-color-adjust:exact;
+}
+.homework-certificate:after{content:"POINTS  •  أ. عبدالباسط عطية";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:43px;font-weight:1000;letter-spacing:3px;color:rgba(124,58,237,.055);transform:rotate(-24deg);pointer-events:none;z-index:-1}
+.homework-certificate .hc-brand{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 auto 2mm;padding:5px 17px;border:1px solid #c4b5fd;border-radius:30px;background:linear-gradient(90deg,#eef2ff,#fff7ed);color:#4c1d95;font-size:14px;font-weight:1000}
+.homework-certificate .hc-brand-mark{width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#1d4ed8);color:#fff;font-size:20px;box-shadow:0 2px 7px #7c3aed55}
+.homework-certificate .hc-site{display:inline-block;margin-top:2mm;padding:5px 16px;border-radius:20px;background:#eef2ff;border:1px solid #a5b4fc;color:#1d4ed8;font-size:13px;font-weight:900;text-decoration:none;direction:ltr}
+.homework-certificate .hc-brandline{font-size:12px;color:#64748b;font-weight:800;margin-top:1mm}
+.homework-certificate:before{content:none!important;display:none!important}
+.homework-certificate .hc-school{font-size:17px;font-weight:900;color:#1e3a8a;margin:0 0 1mm}
+.homework-certificate .hc-title{font-size:36px;line-height:1.2;font-weight:1000;color:#7c3aed;margin:1mm 0;text-shadow:1px 2px 0 #f5d0fe}
+.homework-certificate .hc-tier{display:inline-block;padding:5px 25px;margin:2mm 0;border-radius:30px;background:linear-gradient(90deg,#f59e0b,#fde68a,#fbbf24);color:#78350f;font-size:23px;font-weight:900;border:2px solid #d97706;box-shadow:0 3px 0 #b45309}
+.homework-certificate .hc-name{font-size:29px;line-height:1.35;font-weight:900;color:#1d4ed8;border-bottom:2px dotted #a78bfa;display:inline-block;padding:2px 18px;margin:1mm auto}
+.homework-certificate .hc-text{font-size:16px;line-height:1.7;margin:2mm auto;max-width:92%;font-weight:700}
+.homework-certificate .hc-stats{display:flex;justify-content:center;gap:8mm;flex-wrap:nowrap;margin:2mm auto}
+.homework-certificate .hc-stat{padding:7px 15px;border-radius:13px;background:linear-gradient(135deg,#eff6ff,#eef2ff);border:1px solid #93c5fd;font-size:15px;font-weight:900;color:#1e40af}
+.homework-certificate .hc-date{font-size:14px;font-weight:800;color:#334155;margin:1mm 0}
+.homework-certificate .hc-code{font-size:12px;color:#475569;direction:ltr;margin:1mm 0}
+.homework-certificate .hc-english{position:absolute;inset:0;pointer-events:none;z-index:2}
+.homework-certificate .hc-english span{position:absolute;width:43mm;height:43mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.5mm;box-sizing:border-box;border-radius:50%;font-size:17px;font-weight:1000;letter-spacing:.5px;background:linear-gradient(145deg,#fff,#f8fafc);border:1.8mm solid;box-shadow:0 3px 12px #0f172a33,inset 0 0 0 1.2mm #ffffff}
+.homework-certificate .hc-english span .hc-badge-icon{font-size:34px;line-height:1.1}
+.homework-certificate .hc-english span b{font-size:18px;line-height:1.1}
+.homework-certificate .hc-header{position:relative;z-index:3;width:165mm;max-width:100%;margin:-2mm auto 1mm;display:flex;flex-direction:column;align-items:center;gap:1mm}.homework-certificate .hc-school,.homework-certificate .hc-title,.homework-certificate .hc-name,.homework-certificate .hc-tier,.homework-certificate .hc-text,.homework-certificate .hc-stats,.homework-certificate .hc-date,.homework-certificate .hc-qr-wrap,.homework-certificate .hc-footer{position:relative;z-index:3}.homework-certificate .hc-school{margin-top:-1mm}.homework-certificate .hc-title{margin:0}.homework-certificate .hc-text{margin:1mm auto}.homework-certificate .hc-stats{margin:1mm auto}.homework-certificate .hc-qr-wrap{margin:1mm auto;padding:1.5mm 4mm}.homework-certificate .hc-footer{margin-top:2mm!important}.homework-certificate .hc-issued-panel{margin-top:0;padding:1.5mm 4mm}
+.homework-certificate .hc-url-top{width:100%;box-sizing:border-box;padding:2mm 4mm;border-radius:999px;border:1mm solid #ef4444;background:linear-gradient(90deg,#fff1f2,#ffe4e6,#fff1f2);color:#dc2626;font-size:20px;font-weight:1000;line-height:1.15;text-align:center;direction:ltr;text-shadow:0 1px 0 #fecaca}
+.homework-certificate .hc-title-panel{width:100%;box-sizing:border-box;padding:2mm 4mm;border-radius:999px;border:1mm solid #a78bfa;background:linear-gradient(100deg,#eef2ff,#fff,#f5f3ff);box-shadow:inset 0 0 0 .5mm #fff,0 2px 8px #7c3aed22}
+.homework-certificate .hc-title-panel .hc-main-brand{font-size:29px;font-weight:1000;color:#6d28d9;line-height:1.2}
+.homework-certificate .hc-title-panel .hc-sub-brand{font-size:20px;font-weight:1000;color:#0f766e;margin-top:1mm;line-height:1.2}
+.homework-certificate .hc-issued-panel{position:relative;z-index:3;box-sizing:border-box;width:220mm;max-width:100%;margin:1mm auto 0;padding:2mm 5mm;border-radius:999px;border:1mm solid #a78bfa;background:linear-gradient(90deg,#f5f3ff,#fff,#eef2ff);box-shadow:inset 0 0 0 .5mm #fff,0 2px 8px #7c3aed22;color:#1e3a8a;font-size:14px;font-weight:1000;line-height:1.3;text-align:center}
+.homework-certificate .hc-english span:nth-child(1){top:9mm;left:8mm;color:#c2410c;border-color:#f59e0b;background:linear-gradient(145deg,#fff7ed,#fff)}
+.homework-certificate .hc-english span:nth-child(2){top:9mm;right:8mm;color:#be123c;border-color:#f43f5e;background:linear-gradient(145deg,#fff1f2,#fff)}
+.homework-certificate .hc-english span:nth-child(3){top:77mm;left:8mm;color:#15803d;border-color:#22c55e;background:linear-gradient(145deg,#f0fdf4,#fff)}
+.homework-certificate .hc-english span:nth-child(4){top:77mm;right:8mm;color:#1d4ed8;border-color:#3b82f6;background:linear-gradient(145deg,#eff6ff,#fff)}
+.homework-certificate .hc-english span:nth-child(5),.homework-certificate .hc-english span:nth-child(6){top:145mm;width:34mm;height:13mm;min-height:13mm;border:1mm solid #d97706;border-radius:4mm;background:linear-gradient(180deg,#fff7a8 0%,#facc15 48%,#eab308 100%);color:#111827;box-shadow:0 2px 5px #92400e44,inset 0 1px 0 #fff9;display:flex;flex-direction:row;gap:2mm}.homework-certificate .hc-english span:nth-child(5){left:18mm}.homework-certificate .hc-english span:nth-child(6){right:18mm}.homework-certificate .hc-english span:nth-child(5) .hc-badge-icon,.homework-certificate .hc-english span:nth-child(6) .hc-badge-icon{display:none}.homework-certificate .hc-english span:nth-child(5) b,.homework-certificate .hc-english span:nth-child(6) b{font-size:17px;color:#111827;letter-spacing:1px}
+.homework-certificate .hc-qr-wrap{display:flex;align-items:center;justify-content:center;gap:5mm;margin:2mm auto;padding:2mm 5mm;border:1px dashed #0ea5e9;border-radius:14px;background:#fff}
+.homework-certificate .hc-qr{width:31mm;height:31mm;object-fit:contain;background:#fff;padding:1mm;border:1px solid #cbd5e1;border-radius:6px;image-rendering:pixelated}
+.homework-certificate .hc-qr-caption{font-size:11px;line-height:1.6;color:#0f766e;font-weight:900;max-width:40mm}
+.homework-certificate .hc-footer{display:flex;justify-content:space-around;gap:12mm;width:100%;margin:5mm 0 0;text-align:center}
+.homework-certificate .hc-sign{width:42%;padding-top:3mm;border-top:1px solid #64748b;font-size:13px;font-weight:900;line-height:1.6}.homework-certificate .hc-signature-image{display:block;width:auto;max-width:34mm;height:auto;max-height:12mm;object-fit:contain;margin:1mm auto 0}
+
+/* معاينة الشهادة على الهاتف مع الحفاظ على مقاسها الأصلي */
+#homeworkCertificateMobilePreview{position:fixed;inset:0;z-index:9999999;direction:rtl}
+#homeworkCertificateMobilePreview .hcm-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;padding:10px}
+#homeworkCertificateMobilePreview .hcm-panel{width:min(100%,1100px);max-height:96vh;overflow:auto;background:#f1f5f9;border-radius:16px;padding:10px}
+#homeworkCertificateMobilePreview .hcm-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:#f1f5f9;padding:4px}
+#homeworkCertificateMobilePreview .hcm-actions button{border:0;border-radius:10px;padding:12px 15px;background:#1d4ed8;color:#fff;font-weight:900;font-size:15px}
+#homeworkCertificateMobilePreview .hcm-actions button:disabled{opacity:.6}
+#homeworkCertificateMobilePreview .hcm-hint{text-align:center;color:#334155;font-size:13px;font-weight:bold;padding:7px}
+#homeworkCertificateMobilePreview .hcm-viewport{width:100%;overflow:auto;min-height:80px;background:#e2e8f0;border-radius:10px;padding:8px;touch-action:pan-x pan-y}
+#homeworkCertificateMobilePreview .hcm-stage{width:297mm;transform-origin:top left}
+#homeworkCertificateMobilePreview .hcm-stage{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;min-height:190mm!important}
+#homeworkCertificateMobilePreview .homework-certificate{width:297mm!important;height:190mm!important;min-height:190mm!important;max-height:190mm!important;flex:none!important}
+@media print{
+ @page{size:A4 landscape;margin:0}
+ html,body{width:297mm!important;height:210mm!important;min-height:210mm!important;max-height:210mm!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
+ body *{visibility:hidden!important}
+ #homeworkCertificatePrintArea,#homeworkCertificatePrintArea *{visibility:visible!important}
+ #homeworkCertificatePrintArea{display:block!important;position:fixed!important;left:0!important;top:0!important;width:297mm!important;height:210mm!important;max-height:210mm!important;overflow:hidden!important;margin:0!important;padding:0!important}
+ .homework-certificate{box-sizing:border-box!important;width:297mm!important;height:210mm!important;min-height:210mm!important;max-height:210mm!important;padding:5mm 9mm!important;margin:0!important;overflow:hidden!important;page-break-before:avoid!important;page-break-after:avoid!important;break-before:avoid!important;break-after:avoid!important;box-shadow:none!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ .homework-certificate .hc-qr{width:31mm!important;height:31mm!important}
+}
+</style>
+</head>
+<body>
+<div class="container" id="studentPortal">
+ <div class="header"><h1 id="stTitle">⏳ Loading worksheet...</h1><p>Student Portal — Points and Rewards System</p></div>
+ <div class="section" id="stInfoForm">
+  <h2>بيانات الطالب</h2>
+  <label style="font-weight:bold;display:block;margin-bottom:6px">Select your class:</label>
+  <select id="stClass" onchange="populateStudentNames()" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px;margin-bottom:14px">
+   <option value="">افتح رابط ورقة العمل من المعلم لتحميل صفك</option>
+  </select>
+  <label style="font-weight:bold;display:block;margin-bottom:6px">اسمك:</label>
+  <select id="stName" disabled style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px;margin-bottom:14px"><option value="">-- Select a class first --</option></select>
+  <label style="font-weight:bold;display:block;margin-bottom:6px">الرقم السري الخاص بك (4 أرقام):</label>
+  <input id="stPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="أدخل الرقم السري المخصص لك" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:18px;text-align:center;letter-spacing:8px;margin:10px 0 14px">
+  <button id="stStartBtn" class="action-btn primary" onclick="startStudentWorksheet()" style="width:100%" disabled>⏳ جاري تحميل الورقة...</button>
+  <button type="button" class="action-btn" onclick="showMyHomeworkResults()" style="width:100%;margin-top:10px;background:#0f766e;color:white">🏅 View My Homework Points</button>
+  <button type="button" class="action-btn" onclick="showStudentHomeworkHonorBoard()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#b45309,#f59e0b);color:white">🏆 Homework Points Honor Board</button>
+  <button type="button" class="action-btn" onclick="openGoldenQuestion()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#b8860b,#facc15);color:#422006;font-size:18px;border:2px solid #fef3c7">👑 Golden Question</button>
+  <button type="button" class="action-btn" onclick="openDailyChallenge()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#ea580c,#f59e0b);color:white">🔥 Daily Challenge — Earn More Points</button>
+  <button type="button" id="questionHunterLaunchBtn" class="action-btn" onclick="questionHunterLaunch()" style="display:block;width:100%;margin-top:10px;background:linear-gradient(135deg,#0f766e,#0891b2);color:white;font-size:18px">🎮 العب واكسب</button>
+  <div id="questionHunterAvailabilityMsg" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:13px;text-align:center;line-height:1.7"></div>
+    <div id="myHomeworkResults" style="display:none;margin-top:14px;padding:12px;border-radius:10px;background:#ecfeff;text-align:right"></div>
+  <button type="button" class="action-btn" onclick="showPublicHomeworkCertificates()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#7c3aed,#db2777);color:white">🎖️ شهادات تقدير الواجبات المنزلية</button>
+  <div id="publicHomeworkCertificates" style="display:none;margin-top:14px;padding:16px;border:2px solid #c4b5fd;border-radius:16px;background:linear-gradient(135deg,#faf5ff,#fff7ed);text-align:right"></div>
+  <div id="issuedHomeworkCertificates" style="display:none;margin-top:14px"></div>
+ </div>
+ <div class="section" id="stWorkspace" style="display:none;position:relative;text-align:center;padding:12px;background:#f1f5f9;overflow:auto">
+  <div id="stTimerPanel" style="display:none;position:sticky;top:6px;z-index:20;background:#1e3a8a;color:white;padding:12px;border-radius:10px;margin:0 auto 14px;max-width:360px;font-size:20px;font-weight:900">⏳ الوقت المتبقي: <span id="stTimerValue">--:--</span></div>
+  <div id="stTimingMessage" style="display:none;color:#b91c1c;font-weight:bold;margin-bottom:10px"></div>
+  <div style="position:relative;display:inline-block;width:100%" id="stImgContainer"><img id="stImg" alt="Worksheet image"><div id="stFields" style="position:absolute;top:0;left:0;width:100%;height:100%"></div></div>
+ </div>
+ <div class="section" id="stSubmitArea" style="display:none;text-align:center">
+  <button class="action-btn success" onclick="submitStudentAnswers()" style="width:100%">✅ Submit Answers</button>
+  <button type="button" class="action-btn" onclick="showStudentHomeworkHonorBoard()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#b45309,#f59e0b);color:white">🏆 Homework Points Honor Board</button>
+  <button type="button" class="action-btn" onclick="openDailyChallenge()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#ea580c,#f59e0b);color:white">🔥 تحدي اليوم</button>
+  <div id="studentHomeworkHonorBoard" style="display:none;margin-top:16px;padding:16px;border-radius:16px;background:linear-gradient(135deg,#fffbeb,#fef3c7);text-align:right"></div>
+ </div>
+ <div class="section" id="stSuccess" style="display:none">
+  <div class="worksheet-report" dir="rtl">
+   <div class="worksheet-report-top"><div class="worksheet-report-trophy">🏆</div><div class="worksheet-report-kicker">تقرير نتيجة الملزمة الإثرائية</div><h2>أحسنت! لقد أنهيت حل الملزمة بنجاح</h2><p id="worksheetReportTitle">نتيجتك النهائية</p></div>
+   <div class="worksheet-report-student"><div><span>اسم الطالب</span><b id="worksheetReportName">—</b></div><div><span>الصف والشعبة</span><b id="worksheetReportClass">—</b></div><div><span>تاريخ التسليم</span><b id="worksheetReportDate">—</b></div></div>
+   <div class="worksheet-report-score"><div><span>درجتك النهائية</span><strong id="worksheetReportScore">جارٍ تحميل النتيجة...</strong><small id="worksheetReportPercent">يرجى الانتظار</small></div><div class="worksheet-report-medal">⭐</div></div>
+   <div class="worksheet-report-status" id="worksheetReportPointsStatus">⏳ جارٍ التحقق من تسجيل النقاط في رصيدك...</div>
+   <div class="worksheet-report-message">استمر في الاجتهاد والمثابرة، ونتمنى لك مزيدًا من التفوق والنجاح 🌟</div>
+   <button type="button" class="worksheet-report-close" onclick="closeWorksheetFinalReport()">إغلاق ✕</button>
+  </div>
+ </div>
+ <div class="section" id="questionHunterPanel" style="display:none;border:2px solid #0ea5e9;background:linear-gradient(135deg,#eff6ff,#ecfeff)">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="color:#0369a1;margin:0">🎯 صائد الأسئلة</h2><button type="button" class="action-btn" onclick="closeQuestionHunter()" style="background:#64748b;padding:8px 12px">Close</button></div>
+  <div id="questionHunterContent" style="margin-top:14px;text-align:right"></div>
+ </div>
+
+ <div class="section" id="goldenQuestionPanel" style="display:none;border:3px solid #d4a017;background:linear-gradient(135deg,#fffbeb,#fef3c7)">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="color:#a16207;margin:0">👑 Golden Question</h2><button type="button" class="action-btn" onclick="closeGoldenQuestion()" style="background:#64748b">Close</button></div>
+  <div id="goldenQuestionContent" style="margin-top:14px;text-align:right"></div>
+ </div>
+ <div class="section" id="dailyChallengePanel" style="display:none;border:2px solid #f59e0b;background:linear-gradient(135deg,#fff7ed,#fffbeb)">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+   <h2 style="color:#c2410c;margin:0">🔥 تحدي اليوم</h2>
+   <button type="button" class="action-btn" onclick="closeDailyChallenge()" style="background:#64748b;padding:8px 12px">Close</button>
+  </div>
+  <div id="dailyChallengeContent" style="margin-top:14px;text-align:right">Click “Load Challenge” to see today's question.</div>
+ </div>
+</div>
+<script src="./question-hunter-3d.js"></script>
+<script>
+// Firebase client setup for the dedicated student portal.
+const firebaseConfig = {
+  apiKey: "AIzaSyCAeHOVGUpG7WcPcUh0XtBvmTwLGdcBCJE",
+  authDomain: "school-points-qatar.firebaseapp.com",
+  projectId: "school-points-qatar",
+  storageBucket: "school-points-qatar.firebasestorage.app",
+  messagingSenderId: "689880020347",
+  appId: "1:689880020347:web:24305b6f89ac3448acb9de"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const firestoreDb = firebase.firestore();
+
+// ==================== أيام إجازة الأنشطة الأسبوعية ====================
+// الأنشطة متاحة من الأحد إلى الأربعاء بتوقيت قطر فقط.
+function studentActivitiesAreOnHoliday(){
+  const weekday = new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Qatar",weekday:"short"}).format(new Date());
+  return ["Thu","Fri","Sat"].includes(weekday);
+}
+function studentActivitiesHolidayMessage(){
+  return "اليوم إجازة لكم؛ لا يوجد واجب ولا تحدٍّ ولا سؤال ذهبي ولا ألعاب مطلوبة منكم. استمتعوا بوقتكم، وارتاحوا، واقضوا عطلة جميلة مع أسرتكم. نلقاكم بكل نشاط وحماس يوم الأحد بإذن الله!";
+}
+function showStudentHolidayModal(){
+  let modal=document.getElementById("studentHolidayModal");
+  if(!modal){
+    modal=document.createElement("div");
+    modal.id="studentHolidayModal";
+    modal.innerHTML = '<div class="student-holiday-backdrop" data-holiday-close="1"><section class="student-holiday-card" role="dialog" aria-modal="true" aria-labelledby="studentHolidayTitle" dir="rtl"><div class="student-holiday-sparkles">✨　🌈　✨</div><div class="student-holiday-icon">🌴☀️🌴</div><div class="student-holiday-ribbon">وقت الراحة والمرح!</div><h2 id="studentHolidayTitle">إجازة سعيدة يا أبطالنا! 💙</h2><p class="student-holiday-greeting">طلابي الأعزاء،</p><p class="student-holiday-message">' + studentActivitiesHolidayMessage() + '</p><div class="student-holiday-note">استمتعوا بعطلتكم، العبوا، اقرأوا، وابتسموا كثيرًا 😊</div><div class="student-holiday-footer">ننتظركم يوم الأحد بكل نشاط وحماس! 🚀</div><button type="button" class="student-holiday-close" data-holiday-close="1">شكرًا يا أستاذي 💚</button></section></div>';
+    document.body.appendChild(modal);
+    modal.addEventListener("click",event=>{if(event.target.closest("[data-holiday-close]")) modal.style.display="none";});
+    document.addEventListener("keydown",event=>{if(event.key==="Escape" && modal.style.display==="flex") modal.style.display="none";});
+  }
+  modal.style.display="flex";
+}
+function studentActivitiesHolidayGuard(){
+  if(studentActivitiesAreOnHoliday()){showStudentHolidayModal();return true;}
+  return false;
+}
+function enforceStudentHolidayView(){
+  if(!studentActivitiesAreOnHoliday()) return;
+  ["dailyChallengePanel","goldenQuestionPanel","questionHunterPanel"].forEach(id=>{
+    const panel=document.getElementById(id);
+    if(panel) panel.style.display="none";
+  });
+  ["dailyChallengeContent","goldenQuestionContent","questionHunterContent"].forEach(id=>{
+    const host=document.getElementById(id);
+    if(host) host.replaceChildren();
+  });
+  if(typeof dailyChallengeClearTimer==="function") dailyChallengeClearTimer();
+  if(typeof goldenQuestionClearTimer==="function") goldenQuestionClearTimer();
+  if(typeof questionHunterStopTargetMotion==="function") questionHunterStopTargetMotion();
+}
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",enforceStudentHolidayView,{once:true});
+else enforceStudentHolidayView();
+document.addEventListener("click",function(event){
+  const button=event.target.closest("button");
+  if(!button)return;
+  const action=button.getAttribute("onclick")||"";
+  const isActivityEntry=/openDailyChallenge|openGoldenQuestion|openQuestionHunter|startStudentWorksheet/.test(action);
+  const inRestrictedPanel=button.closest("#dailyChallengePanel,#goldenQuestionPanel,#questionHunterPanel");
+  const isCloseButton=/close(DailyChallenge|GoldenQuestion|QuestionHunter)/.test(action);
+  const isHomeworkStart=button.id==="stStartBtn";
+  const isHomeworkSubmit=!!button.closest("#stSubmitArea") && !/showStudentHomeworkHonorBoard/.test(action);
+  if((isActivityEntry||isHomeworkStart||isHomeworkSubmit||(inRestrictedPanel&&!isCloseButton))&&studentActivitiesHolidayGuard()){
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+},true);
+
+
+
+// ==================== محرك صفحة الطالب (مدمج) ====================
+// هذا الكود يجعل لوحة المدير تتحول إلى صفحة طالب إذا كان الرابط يحتوي على ?student
+
+// تهيئة بوابة الطالب المستقلة: نستخدم عناصر الصفحة الموجودة دون إنشاء واجهة مكررة.
+setTimeout(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const isStudentMode = window.location.hostname.toLowerCase() === 'student.abuhazem.com'
+        || urlParams.get('student') === 'true';
+    if (!isStudentMode) return;
+
+    const worksheetId = urlParams.get('id');
+    const titleEl = document.getElementById('stTitle');
+    const startBtn = document.getElementById('stStartBtn');
+
+    if (!worksheetId) {
+        if (titleEl) titleEl.innerText = 'Student Portal — Enter your details to open the worksheet or daily challenge';
+        if (startBtn) {
+            startBtn.disabled = true;
+            startBtn.textContent = 'Open the worksheet link first';
+        }
+        return;
+    }
+
+    if (titleEl) titleEl.innerText = '⏳ Loading worksheet...';
+    firestoreDb.collection('worksheets').doc(worksheetId).get().then(doc => {
+        if (doc.exists) {
+            window.currentStudentWorksheet = doc.data();
+            loadStudentWorksheetRoster(worksheetId);
+            if (titleEl) titleEl.innerText = window.currentStudentWorksheet.title || 'Worksheet';
+            if (startBtn) {
+                refreshStudentWorksheetScheduleButton();
+                const schedule = studentWorksheetScheduleStatus(window.currentStudentWorksheet);
+                if (schedule.message && titleEl) titleEl.innerText += ' — ' + schedule.message;
+            }
+        } else {
+            if (titleEl) titleEl.innerText = '❌ Worksheet not found or has been deleted';
+            if (startBtn) {
+                startBtn.disabled = true;
+                startBtn.textContent = 'Worksheet unavailable';
+            }
+        }
+    }).catch(err => {
+        if (titleEl) titleEl.innerText = '❌ Could not load worksheet data. Check your connection and access permissions.';
+        if (startBtn) {
+            startBtn.disabled = true;
+            startBtn.textContent = 'تعذر التحميل';
+        }
+        console.error('Worksheet Firestore read error:', err);
+    });
+}, 150);
+// أسماء الطلاب الموزعة حسب الصف من ملف Student Names.xlsx
+const STUDENT_NAMES_BY_CLASS = Object.create(null);
+let studentRosterWorksheetId = "";
+let studentRosterSchoolId = "";
+async function loadStudentWorksheetRoster(worksheetId) {
+  const classSelect = document.getElementById("stClass");
+  const nameSelect = document.getElementById("stName");
+  if (!classSelect || !nameSelect) return;
+  studentRosterWorksheetId = String(worksheetId || "").trim();
+  classSelect.disabled = true;
+  nameSelect.disabled = true;
+  classSelect.innerHTML = '<option value="">⏳ جارٍ تحميل صفوف المدرسة...</option>';
+  nameSelect.innerHTML = '<option value="">اختر الصف أولاً</option>';
+  if (!studentRosterWorksheetId) {
+    classSelect.innerHTML = '<option value="">افتح رابط ورقة العمل من المعلم</option>';
+    return;
+  }
+  try {
+    const call = firebase.app().functions("us-central1").httpsCallable("getStudentWorksheetRoster");
+    const response = await call({ worksheetId: studentRosterWorksheetId });
+    const data = response?.data || {};
+    if (data.success !== true || !Array.isArray(data.classes)) {
+      throw new Error("لم تصل قائمة صفوف المدرسة بصورة صحيحة.");
+    }
+    studentRosterSchoolId = String(data.schoolId || "");
+    classSelect.innerHTML = '<option value="">-- اختر صفك --</option>';
+    data.classes.forEach(classId => {
+      const option = document.createElement("option");
+      option.value = String(classId);
+      option.textContent = String(classId);
+      classSelect.appendChild(option);
+    });
+    classSelect.disabled = data.classes.length === 0;
+    if (!data.classes.length) {
+      classSelect.innerHTML = '<option value="">لا توجد صفوف مسجلة لهذه المدرسة</option>';
+    }
+  } catch (error) {
+    console.error("Student roster load failed:", error);
+    classSelect.innerHTML = '<option value="">تعذر تحميل الصفوف — أعد فتح رابط المعلم</option>';
+    classSelect.disabled = true;
+  }
+}
+window.populateStudentNames = async function() {
+  const cls = document.getElementById("stClass").value;
+  const nameSelect = document.getElementById("stName");
+  nameSelect.disabled = true;
+  nameSelect.innerHTML = '<option value="">⏳ جارٍ تحميل أسماء الطلاب...</option>';
+  if (!cls || !studentRosterWorksheetId) {
+    nameSelect.innerHTML = '<option value="">اختر الصف أولاً</option>';
+    return;
+  }
+  try {
+    if (!Array.isArray(STUDENT_NAMES_BY_CLASS[cls])) {
+      const call = firebase.app().functions("us-central1").httpsCallable("getStudentWorksheetRoster");
+      const response = await call({ worksheetId: studentRosterWorksheetId, classId: cls });
+      const data = response?.data || {};
+      if (data.success !== true || !Array.isArray(data.students)) {
+        throw new Error("لم تصل أسماء الطلاب بصورة صحيحة.");
+      }
+      STUDENT_NAMES_BY_CLASS[cls] = data.students;
+    }
+    nameSelect.innerHTML = '<option value="">-- اختر اسمك --</option>';
+    STUDENT_NAMES_BY_CLASS[cls].forEach(name => {
+      const option = document.createElement("option");
+      option.value = name;
+      option.textContent = name;
+      nameSelect.appendChild(option);
+    });
+    nameSelect.disabled = STUDENT_NAMES_BY_CLASS[cls].length === 0;
+    if (!STUDENT_NAMES_BY_CLASS[cls].length) {
+      nameSelect.innerHTML = '<option value="">لا توجد أسماء مسجلة في هذا الصف</option>';
+    }
+  } catch (error) {
+    console.error("Student names load failed:", error);
+    nameSelect.innerHTML = '<option value="">تعذر تحميل الأسماء — حاول مجددًا</option>';
+    nameSelect.disabled = true;
+  }
+};
+// دوال الطالب
+async function homeworkSha256(value) {
+    const bytes = new TextEncoder().encode(String(value));
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+function homeworkNormalizeName(value) {
+    return String(value || '').trim().replace(/\s+/g,' ').toLowerCase();
+}
+window.__worksheetTimerHandle = null;
+window.__worksheetTimeExpired = false;
+function stopStudentWorksheetTimer(){
+    if(window.__worksheetTimerHandle){clearInterval(window.__worksheetTimerHandle);window.__worksheetTimerHandle=null;}
+}
+function runStudentWorksheetTimer(expiresAtMillis){
+    stopStudentWorksheetTimer();
+    const panel=document.getElementById('stTimerPanel');
+    const value=document.getElementById('stTimerValue');
+    if(!panel||!value||!Number.isFinite(Number(expiresAtMillis)))return;
+    panel.style.display='block';
+    const tick=()=>{
+        const left=Math.max(0,Math.ceil((Number(expiresAtMillis)-Date.now())/1000));
+        value.textContent=String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');
+        if(left<=0){
+            stopStudentWorksheetTimer();
+            window.__worksheetTimeExpired=true;
+            const msg=document.getElementById('stTimingMessage');
+            if(msg){msg.style.display='block';msg.textContent='Time is up. Your answers are being submitted automatically.';}
+            window.submitStudentAnswers(true);
+        }
+    };
+    tick();window.__worksheetTimerHandle=setInterval(tick,1000);
+}
+function studentWorksheetScheduleStatus(worksheet) {
+    if (!worksheet || worksheet.timingEnabled !== true) return {state:'open', message:''};
+    const toMillis = value => value && typeof value.toMillis === 'function' ? value.toMillis() : (value && typeof value.toDate === 'function' ? value.toDate().getTime() : new Date(value).getTime());
+    const opens = toMillis(worksheet.opensAt), closes = toMillis(worksheet.closesAt), now = Date.now();
+    if (!Number.isFinite(opens) || !Number.isFinite(closes) || closes <= opens)
+        return {state:'invalid', message:'إعدادات موعد الملزمة غير مكتملة. يرجى التواصل مع المعلم.'};
+    if (now < opens) return {state:'upcoming', message:'⏰ ستتاح الملزمة في '+new Date(opens).toLocaleString('ar-QA',{timeZone:'Asia/Qatar'})+' بتوقيت قطر.'};
+    if (now >= closes) return {state:'closed', message:'🔒 انتهى موعد حل الملزمة. يرجى التواصل مع المعلم.'};
+    return {state:'open', message:''};
+}
+function refreshStudentWorksheetScheduleButton() {
+    const worksheet = window.currentStudentWorksheet;
+    const button = document.getElementById('stStartBtn');
+    if (!button || !worksheet) return;
+    const schedule = studentWorksheetScheduleStatus(worksheet);
+    const active = worksheet.active !== false;
+    button.disabled = !active || schedule.state !== 'open';
+    button.textContent = !active ? '⏸️ الحل متوقف — انتظر إعادة تفعيل المعلم'
+        : schedule.state === 'upcoming' ? '⏰ الملزمة لم تُفتح بعد'
+        : schedule.state === 'closed' ? '🔒 انتهى موعد الحل'
+        : schedule.state === 'invalid' ? '⚠️ راجع المعلم'
+        : '🚀 Start Worksheet';
+}
+window.startStudentWorksheet = async function() {
+    if(studentActivitiesHolidayGuard()) return;
+    const cls = document.getElementById('stClass').value;
+    const name = document.getElementById('stName').value;
+    const pin = (document.getElementById('stPin') && document.getElementById('stPin').value || '').trim();
+    const startBtn=document.getElementById('stStartBtn');
+    if(!cls || !name) return alert('الرجاء اختيار الصف واسم الطالب من القائمة');
+    if(!/^\d{4}$/.test(pin)) return alert('أدخل الرقم السري المكوّن من 4 أرقام.');
+    const interactiveMode = window.currentStudentWorksheet && window.currentStudentWorksheet.layoutMode === 'interactive';
+    if(!window.currentStudentWorksheet || (!interactiveMode && !window.currentStudentWorksheet.imageUrl)) return alert('لم يتم تحميل Worksheet بصورة صحيحة. يرجى تحديث الصفحة والمحاولة مرة أخرى.');
+    if(window.currentStudentWorksheet.active === false) return alert('Your teacher has temporarily paused this worksheet. You can try again when it is reactivated.');
+    const scheduleAtStart = studentWorksheetScheduleStatus(window.currentStudentWorksheet);
+    if (scheduleAtStart.state !== 'open') return alert(scheduleAtStart.message || 'الملزمة غير متاحة الآن.');
+    const schoolId = String(window.currentStudentWorksheet.schoolId || 'global');
+    const studentKey = await homeworkSha256(schoolId + '|' + cls + '|' + homeworkNormalizeName(name));
+    const pinHash = await homeworkSha256(studentKey + '|' + pin);
+    const worksheetId = new URLSearchParams(window.location.search).get('id');
+    if (!worksheetId) return alert('تعذر تحديد Worksheet. افتح الرابط المرسل من المعلم مرة أخرى.');
+    if(startBtn){startBtn.disabled=true;startBtn.textContent='⏳ جارٍ التحقق من الموعد والرقم السري...';}
+    try {
+        // يتحقق الخادم مباشرة من student_access عبر Admin SDK؛ لا نحتاج كتابة
+        // سجل student_pin_checks من جهاز الطالب في كل محاولة.
+        const callable=firebase.app().functions('us-central1').httpsCallable('startStudentWorksheetAttempt');
+        const response=await callable({worksheetId,schoolId,studentKey,pinHash,studentName:name,studentClass:cls});
+        const result=response&&response.data?response.data:{};
+        if(result.success!==true)throw new Error('لم يؤكد الخادم بدء المحاولة.');
+        window.currentStudentIdentity={schoolId,studentKey,pinHash,studentName:name,studentClass:cls};
+        window.currentStudentAttemptId=String(result.attemptId||'');
+        window.__worksheetTimeExpired=false;
+        document.getElementById('stInfoForm').style.display='none';
+        document.getElementById('stWorkspace').style.display='block';
+        document.getElementById('stSubmitArea').style.display='block';
+        if(result.expiresAtMillis)runStudentWorksheetTimer(Number(result.expiresAtMillis));
+        if (interactiveMode) {
+            const imageContainer = document.getElementById('stImgContainer');
+            imageContainer.style.display = 'none';
+            let oldLong = document.getElementById('stLongAnswers');
+            if (oldLong) oldLong.remove();
+            let host = document.getElementById('stInteractiveFields');
+            if (!host) {
+                host = document.createElement('div');
+                host.id = 'stInteractiveFields';
+                imageContainer.insertAdjacentElement('afterend', host);
+            }
+            host.replaceChildren();
+            host.style.cssText = 'display:flex;flex-direction:column;gap:12px;width:100%;max-width:1050px;margin:8px auto;text-align:left;direction:ltr;';
+            const fields = Array.isArray(window.currentStudentWorksheet.fields) ? window.currentStudentWorksheet.fields : [];
+            let lastSection = '';
+            const renderedDragTasks = new Set();
+            let selectedDragCard = null;
+            fields.forEach(function(field,index) {
+                if (field.section && field.section !== lastSection) {
+                    const heading = document.createElement('h3');
+                    heading.textContent = field.section;
+                    heading.style.cssText = 'margin:20px 0 2px;padding:12px 14px;background:#dbeafe;color:#1e3a8a;border-radius:12px;font-size:18px;direction:ltr;text-align:left;';
+                    host.appendChild(heading);
+                    lastSection = field.section;
+                }
+                if (field.type === 'line_match') {
+                    if (renderedDragTasks.has(field.matchGroup)) return;
+                    renderedDragTasks.add(field.matchGroup);
+                    const groupFields=fields.filter(x=>x.type==='line_match'&&x.matchGroup===field.matchGroup);
+                    const card=document.createElement('section');
+                    card.style.cssText='position:relative;padding:16px;background:#fff;border:2px solid #93c5fd;border-radius:14px;overflow:hidden;';
+                    const title=document.createElement('h4');title.textContent='Match each question with the correct answer';title.style.cssText='margin:0 0 12px;color:#1e3a8a;';card.appendChild(title);
+                    const cols=document.createElement('div');cols.style.cssText='display:grid;direction:ltr;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(16px,5vw,48px);position:relative;z-index:2;text-align:left;';
+                    const left=document.createElement('div'),right=document.createElement('div');
+                    left.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;';right.style.cssText='display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;';
+                    const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:visible;';
+                    const colors=['#e11d48','#2563eb','#16a34a','#9333ea','#d97706','#0891b2','#be123c'];
+                    let selected=null;const used=new Set();const pairs=new Map();
+                    const hiddenInputs=[];
+                    groupFields.forEach((item,i)=>{
+                      const h=document.createElement('input');h.type='hidden';h.id=item.id;host.appendChild(h);hiddenInputs.push(h);
+                      const q=document.createElement('button');q.type='button';q.textContent=item.prompt;q.style.cssText='text-align:left;direction:ltr;width:fit-content;max-width:100%;align-self:flex-start;box-sizing:border-box;padding:7px 9px;border:2px solid #bfdbfe;border-radius:9px;background:#eff6ff;min-height:40px;line-height:1.35;cursor:pointer;position:relative;z-index:2;';
+                      q.addEventListener('click',()=>{selected=item.id;left.querySelectorAll('button').forEach(x=>x.style.outline='none');q.style.outline='3px solid #2563eb';});
+                      q.dataset.matchId=item.id;left.appendChild(q);
+                    });
+                    const options=(groupFields[0].matchOptions||[]).slice();
+                    options.forEach((opt,i)=>{
+                      const b=document.createElement('button');b.type='button';b.textContent=String(opt.label||opt.value);b.dataset.answer=String(opt.value);
+                      b.style.cssText='text-align:left;direction:ltr;width:fit-content;max-width:100%;align-self:flex-start;box-sizing:border-box;padding:7px 9px;border:2px solid #bbf7d0;border-radius:9px;background:#f0fdf4;min-height:40px;line-height:1.35;cursor:pointer;position:relative;z-index:2;';
+                      b.addEventListener('click',()=>{
+                        if(!selected){alert('Select a question on the left first.');return;}
+                        const prior=[...pairs.entries()].find(([k,v])=>v===String(opt.value));if(prior)pairs.delete(prior[0]);
+                        pairs.set(selected,String(opt.value));hiddenInputs.forEach(h=>h.value=pairs.get(h.id)||'');
+                        used.clear();pairs.forEach(v=>used.add(v));
+                        right.querySelectorAll('button').forEach(x=>{x.disabled=used.has(x.dataset.answer)&&x.dataset.answer!==String(opt.value);x.style.opacity=x.disabled?'.45':'1';});
+                        left.querySelectorAll('button').forEach(x=>x.style.outline='none');selected=null;
+                        drawLines();
+                      });
+                      right.appendChild(b);
+                    });
+                    cols.append(left,right);card.append(svg,cols);
+                    function drawLines(){
+                      svg.replaceChildren();const rect=card.getBoundingClientRect();svg.setAttribute('viewBox','0 0 '+rect.width+' '+rect.height);
+                      pairs.forEach((answer,id)=>{
+                        const q=left.querySelector('[data-match-id="'+id+'"]'),a=[...right.querySelectorAll('button')].find(x=>x.dataset.answer===answer);
+                        if(!q||!a)return;const qr=q.getBoundingClientRect(),ar=a.getBoundingClientRect();
+                        const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+                        line.setAttribute('x1',qr.right-rect.left);line.setAttribute('y1',qr.top+qr.height/2-rect.top);
+                        line.setAttribute('x2',ar.left-rect.left);line.setAttribute('y2',ar.top+ar.height/2-rect.top);
+                        line.setAttribute('stroke',colors[groupFields.findIndex(x=>x.id===id)%colors.length]);line.setAttribute('stroke-width','4');line.setAttribute('stroke-linecap','round');svg.appendChild(line);
+                      });
+                    }
+                    host.appendChild(card);setTimeout(drawLines,0);window.addEventListener('resize',drawLines);
+                    return;
+                }
+                if (field.type === 'fill_blank') {
+                    if (renderedDragTasks.has(field.fillGroup)) return;
+                    renderedDragTasks.add(field.fillGroup);
+                    const taskFields=fields.filter(x=>x.type==='fill_blank'&&x.fillGroup===field.fillGroup);
+                    const card=document.createElement('section');card.style.cssText='padding:16px;background:#fff;border:2px solid #93c5fd;border-radius:14px;';
+                    const heading=document.createElement('h4');heading.textContent='Drag the suitable words into the gaps';heading.style.cssText='margin:0 0 12px;color:#1e3a8a;';card.appendChild(heading);
+                    const bank=document.createElement('div');bank.style.cssText='display:flex;flex-wrap:wrap;gap:9px;padding:12px;background:#eff6ff;border-radius:10px;margin-bottom:14px;';
+                    const sentenceList=document.createElement('div');sentenceList.style.cssText='display:flex;flex-direction:column;gap:12px;';
+                    const wordButtons=new Map();let selectedWord=null;
+                    const available=(field.wordBank||[]).slice();
+                    available.forEach((word,i)=>{
+                      const b=document.createElement('button');b.type='button';b.textContent=String(word.label||word.value);b.draggable=true;b.dataset.word=String(word.value);
+                      b.style.cssText='padding:10px 15px;border:2px solid #93c5fd;border-radius:10px;background:#dbeafe;color:#1e3a8a;font-weight:800;cursor:grab;';
+                      b.addEventListener('dragstart',e=>e.dataTransfer.setData('text/plain',String(word.value)));
+                      b.addEventListener('click',()=>{selectedWord=String(word.value);bank.querySelectorAll('button').forEach(x=>x.style.outline='none');b.style.outline='3px solid #2563eb';});
+                      bank.appendChild(b);wordButtons.set(String(word.value),b);
+                    });
+                    taskFields.forEach((item,i)=>{
+                      const row=document.createElement('div');row.style.cssText='display:block;direction:ltr;text-align:left;padding:12px 8px;border-bottom:1px solid #e2e8f0;font-size:17px;line-height:2;';
+                      const prompt=document.createElement('span');prompt.style.cssText='direction:ltr;text-align:left;white-space:normal;';
+                      const hidden=document.createElement('input');hidden.type='hidden';hidden.id=item.id;host.appendChild(hidden);
+                      const slot=document.createElement('button');slot.type='button';slot.textContent='_____';slot.dataset.fieldId=item.id;slot.style.cssText='display:inline-flex;vertical-align:middle;align-items:center;justify-content:center;min-width:82px;max-width:125px;min-height:34px;margin:0 4px;padding:2px 8px;border:2px dashed #60a5fa;border-radius:7px;background:#f8fbff;color:#64748b;font-size:15px;font-weight:800;cursor:pointer;';
+                      function placeWord(value){
+                        if(!value)return;
+                        const other=taskFields.find(x=>x.id!==item.id&&document.getElementById(x.id)?.value===value);
+                        if(other){
+                          const oldSlot=sentenceList.querySelector('[data-field-id="'+other.id+'"]');
+                          if(oldSlot){oldSlot.textContent='_____';oldSlot.style.background='#f8fbff';oldSlot.style.borderStyle='dashed';oldSlot.style.color='#64748b';}
+                          document.getElementById(other.id).value='';
+                          if(wordButtons.has(value)){wordButtons.get(value).disabled=false;wordButtons.get(value).style.opacity='1';}
+                        }
+                        const oldValue=hidden.value;
+                        if(oldValue&&wordButtons.has(oldValue)){wordButtons.get(oldValue).disabled=false;wordButtons.get(oldValue).style.opacity='1';}
+                        hidden.value=value;slot.textContent=value;slot.style.background='#dcfce7';slot.style.borderStyle='solid';slot.style.color='#166534';
+                        if(wordButtons.has(value)){wordButtons.get(value).disabled=true;wordButtons.get(value).style.opacity='.4';}
+                        selectedWord=null;bank.querySelectorAll('button').forEach(x=>x.style.outline='none');
+                      }
+                      slot.addEventListener('dragover',e=>{e.preventDefault();slot.style.background='#dbeafe';});
+                      slot.addEventListener('drop',e=>{e.preventDefault();placeWord(e.dataTransfer.getData('text/plain'));});
+                      slot.addEventListener('click',()=>{if(selectedWord)placeWord(selectedWord);});
+                      const parts=String(item.prompt||'').split(/_{3,}/);
+                      parts.forEach((part,index)=>{prompt.appendChild(document.createTextNode(part));if(index<parts.length-1)prompt.appendChild(slot);});
+                      if(parts.length===1)prompt.appendChild(slot);
+                      row.appendChild(prompt);sentenceList.appendChild(row);
+                    });
+                    card.append(bank,sentenceList);
+                    const hint=document.createElement('small');hint.textContent='On a touch screen, tap a word and then tap its gap.';hint.style.cssText='display:block;margin-top:10px;color:#64748b;';card.appendChild(hint);
+                    host.appendChild(card);return;
+                }
+                if (field.type === 'drag_order') {
+                    if (renderedDragTasks.has(field.taskId)) return;
+                    renderedDragTasks.add(field.taskId);
+                    const taskFields = fields.filter(item => item.type === 'drag_order' && item.taskId === field.taskId);
+                    const taskCard = document.createElement('section');
+                    taskCard.style.cssText = 'padding:16px;background:#fff;border:2px solid #93c5fd;border-radius:14px;box-shadow:0 3px 10px #0000000a;';
+                    const taskTitle = document.createElement('h4');
+                    taskTitle.textContent = field.taskTitle || 'Arrange the sentences';
+                    taskTitle.style.cssText = 'font-size:17px;line-height:1.8;color:#1e3a8a;margin:0 0 12px;';
+                    taskCard.appendChild(taskTitle);
+                    const instruction=document.createElement('p');
+                    instruction.textContent='Arrange all nine parts: Hi Ali, first, the seven sentences in order, and Bye for now, last.';
+                    instruction.style.cssText='color:#475569;line-height:1.7;margin:0 0 12px;';
+                    taskCard.appendChild(instruction);
+                    const slots = document.createElement('div');
+                    slots.style.cssText = 'display:flex;direction:ltr;flex-direction:column;gap:9px;margin:12px 0;align-items:stretch;text-align:left;';
+                    function makeFixedSlot(position,label){
+                        const slot=document.createElement('div');
+                        slot.style.cssText='display:flex;direction:ltr;gap:10px;align-items:center;min-height:44px;padding:8px 12px;border:2px solid #86efac;border-radius:10px;background:#f0fdf4;text-align:left;';
+                        const number=document.createElement('b');number.textContent=position+'.';number.style.cssText='color:#166534;min-width:24px;';
+                        const text=document.createElement('span');text.textContent=label;text.style.cssText='flex:1;color:#166534;text-align:left;direction:ltr;font-weight:800;';
+                        slot.append(number,text);slots.appendChild(slot);
+                    }
+                    function placeSentence(fieldId,slot) {
+                        if (!fieldId) return;
+                        const hidden = document.getElementById(fieldId);
+                        if (!hidden) return;
+                        const previousPosition = hidden.value;
+                        if (previousPosition) {
+                            const previousSlot = slots.querySelector('[data-position="'+previousPosition+'"]');
+                            if (previousSlot) { previousSlot.dataset.fieldId=''; previousSlot.querySelector('.drop-text').textContent='Drop a sentence here'; }
+                        }
+                        const displacedId = slot.dataset.fieldId;
+                        if (displacedId) {
+                            const displaced = document.getElementById(displacedId);
+                            if (displaced) displaced.value='';
+                            const displacedCard = taskCard.querySelector('[data-sentence-id="'+displacedId+'"]');
+                            if (displacedCard) displacedCard.classList.remove('is-used');
+                        }
+                        hidden.value = String(Number(slot.dataset.position) + 1);
+                        slot.dataset.fieldId = fieldId;
+                        slot.querySelector('.drop-text').textContent = taskFields.find(x=>x.id===fieldId).prompt;
+                        const sentenceCard = taskCard.querySelector('[data-sentence-id="'+fieldId+'"]');
+                        if (sentenceCard) sentenceCard.classList.add('is-used');
+                        taskCard.querySelectorAll('.sentence-choice').forEach(x=>x.style.outline='none');
+                        selectedDragCard = null;
+                    }
+                    taskFields.forEach(function(item) {
+                        const hidden=document.createElement('input');
+                        hidden.type='hidden';hidden.id=item.id;host.appendChild(hidden);
+                    });
+                    makeFixedSlot(1,'Hi Ali,');
+                    for(let pos=2;pos<=8;pos++){
+                        const slot=document.createElement('div');
+                        slot.dataset.position=String(pos-2);slot.dataset.fieldId='';
+                        slot.style.cssText='display:flex;direction:ltr;flex:0 0 auto;width:100%;max-width:100%;height:auto;min-height:52px;box-sizing:border-box;gap:10px;align-items:center;padding:8px 12px;border:2px dashed #93c5fd;border-radius:10px;background:#f8fbff;text-align:left;';
+                        const number=document.createElement('b');number.textContent=pos+'.';number.style.cssText='color:#1d4ed8;min-width:24px;';
+                        const text=document.createElement('span');text.className='drop-text';text.textContent='Drop a sentence here';text.style.cssText='flex:1;color:#64748b;text-align:left;direction:ltr;';
+                        slot.append(number,text);
+                        slot.addEventListener('dragover',e=>{e.preventDefault();slot.style.background='#dbeafe';});
+                        slot.addEventListener('dragleave',()=>{slot.style.background='#f8fbff';});
+                        slot.addEventListener('drop',e=>{e.preventDefault();slot.style.background='#f8fbff';placeSentence(e.dataTransfer.getData('text/plain'),slot);});
+                        slot.addEventListener('click',()=>{if(selectedDragCard)placeSentence(selectedDragCard,slot);});
+                        slots.appendChild(slot);
+                    }
+                    makeFixedSlot(9,'Bye for now,');
+                    const bankLabel=document.createElement('div');bankLabel.textContent='Sentence cards — drag and drop';bankLabel.style.cssText='font-weight:800;color:#1e40af;margin:14px 0 8px;';
+                    taskCard.appendChild(bankLabel);
+                    const bank=document.createElement('div');bank.style.cssText='display:grid;direction:ltr;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:8px;text-align:left;';
+                    taskFields.forEach(function(item){
+                        const sentence=document.createElement('button');
+                        sentence.type='button';sentence.className='sentence-choice';sentence.dataset.sentenceId=item.id;
+                        sentence.textContent=item.prompt;sentence.draggable=true;
+                        sentence.style.cssText='padding:12px;border:1px solid #93c5fd;border-radius:10px;background:#eff6ff;color:#172554;text-align:left;direction:ltr;line-height:1.5;cursor:grab;';
+                        sentence.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',item.id);});
+                        sentence.addEventListener('click',()=>{selectedDragCard=item.id;taskCard.querySelectorAll('.sentence-choice').forEach(x=>x.style.outline='none');sentence.style.outline='3px solid #2563eb';});
+                        bank.appendChild(sentence);
+                    });
+                    taskCard.appendChild(bank);
+                    taskCard.appendChild(slots);
+                    const emailActions=document.createElement('div');emailActions.style.cssText='margin-top:12px;text-align:center;';
+                    const makeEmail=document.createElement('button');makeEmail.type='button';makeEmail.textContent='Make it an Email';
+                    makeEmail.style.cssText='padding:12px 20px;border:0;border-radius:10px;background:linear-gradient(120deg,#1d4ed8,#7c3aed);color:#fff;font-weight:800;font-size:16px;cursor:pointer;';
+                    const emailPreview=document.createElement('div');emailPreview.style.cssText='display:none;width:100%;max-width:680px;margin:14px auto 0;padding:20px;background:linear-gradient(135deg,#eff6ff,#fff 55%,#f0fdf4);border:2px solid #bfdbfe;border-radius:16px;text-align:left;direction:ltr;line-height:1.8;';
+                    makeEmail.addEventListener('click',()=>{
+                        const ordered=[];
+                        for(let pos=0;pos<=6;pos++){
+                            const slot=slots.querySelector('[data-position="'+pos+'"]');
+                            if(!slot||!slot.dataset.fieldId){alert('Please place all seven sentences in order first.');return;}
+                            const item=taskFields.find(x=>x.id===slot.dataset.fieldId);
+                            if(!item){alert('Please complete all seven sentence spaces.');return;}
+                            ordered.push(item.prompt);
+                        }
+                        emailPreview.replaceChildren();
+                        const greeting=document.createElement('div');greeting.textContent='Hi Ali,';greeting.style.cssText='font-size:22px;font-weight:800;color:#1d4ed8;';
+                        const body=document.createElement('p');body.style.cssText='font-size:19px;font-weight:700;line-height:1.9;margin:12px 0;';
+                        ordered.forEach((sentence,i)=>{const span=document.createElement('span');span.textContent=sentence+' ';span.style.color=['#1d4ed8','#0f766e','#7c3aed','#c2410c','#0369a1','#be123c','#4d7c0f'][i];body.appendChild(span);});
+                        const closing=document.createElement('div');closing.textContent='Bye for now,';closing.style.cssText='font-size:22px;font-weight:800;color:#1d4ed8;';
+                        emailPreview.append(greeting,body,closing);emailPreview.style.display='block';
+                        emailPreview.scrollIntoView({behavior:'smooth',block:'nearest'});
+                    });
+                    emailActions.appendChild(makeEmail);
+                    taskCard.append(emailActions,emailPreview);
+                    const hint=document.createElement('small');hint.textContent='On a touch screen: tap a sentence card, then tap its destination slot.';hint.style.cssText='display:block;color:#64748b;margin-top:10px;';
+                    taskCard.appendChild(hint);
+                    host.appendChild(taskCard);
+                    return;
+                }
+                const card = document.createElement('section');
+                card.style.cssText = 'padding:14px;background:#fff;border:1px solid #cbd5e1;border-radius:13px;box-shadow:0 2px 7px #0000000a;';
+                const prompt = document.createElement('div');
+                prompt.textContent = (index+1)+'. '+String(field.prompt||'Answer the question');
+                prompt.style.cssText = 'font-size:16px;font-weight:800;color:#1e293b;line-height:1.8;margin-bottom:8px;direction:ltr;text-align:left;';
+                if (field.context) {
+                    const context = document.createElement('div');
+                    context.textContent = String(field.context);
+                    context.style.cssText = 'font-size:15px;line-height:1.85;white-space:pre-line;color:#1e3a8a;background:#eff6ff;padding:14px 16px;border-radius:10px;margin-bottom:12px;font-weight:700;direction:ltr;text-align:left;';
+                    card.appendChild(context);
+                }
+                card.appendChild(prompt);
+                let control;
+                if (field.type === 'choice' && Array.isArray(field.options)) {
+                    control = document.createElement('select');
+                    control.appendChild(new Option('-- Select an answer --',''));
+                    field.options.forEach(function(option) {
+                        control.appendChild(new Option(String(option.label||option.value),String(option.value)));
+                    });
+                } else {
+                    control = document.createElement('input');
+                    control.type = 'text';
+                    control.placeholder = field.section && field.section.indexOf('Writing') !== -1 ? 'Type your sentence here...' : 'Type your answer here...';
+                }
+                control.id = field.id;
+                control.autocomplete = 'off';
+                control.style.cssText = 'display:block;width:100%;box-sizing:border-box;padding:12px;border:2px solid #bfdbfe;border-radius:9px;background:#f8fafc;font-size:16px;direction:ltr;text-align:left;';
+                card.appendChild(control);
+                const score = document.createElement('small');
+                score.textContent = 'Question value: '+Number(field.points||1)+' points';
+                score.style.cssText = 'display:block;margin-top:7px;color:#64748b;';
+                card.appendChild(score);
+                host.appendChild(card);
+            });
+            if (!fields.length) throw new Error('Worksheet questions could not be loaded.');
+            return;
+        }
+        const img=document.getElementById('stImg');
+        img.onload=()=>{
+            const fieldsDiv=document.getElementById('stFields');fieldsDiv.innerHTML='';
+            const imageContainer=document.getElementById('stImgContainer');
+            let longAnswers=document.getElementById('stLongAnswers');
+            if(longAnswers)longAnswers.remove();
+            longAnswers=document.createElement('div');longAnswers.id='stLongAnswers';
+            longAnswers.style.cssText='display:flex;flex-direction:column;gap:16px;width:100%;margin:18px auto 0;text-align:right;';
+            imageContainer.insertAdjacentElement('afterend',longAnswers);
+            window.currentStudentWorksheet.fields.forEach(f=>{
+                const el=document.createElement('div');
+                const renderedImage=document.getElementById('stImg');
+                const editorWidth=Number(window.currentStudentWorksheet.editorImageWidth||0);
+                const scale=(renderedImage&&editorWidth>0)?renderedImage.clientWidth/editorWidth:1;
+                const fieldWidth=Number(f.wPct)>0?f.wPct+'%':(Number(f.w||0)*scale)+'px';
+                const fieldHeight=Number(f.hPct)>0?f.hPct+'%':(Number(f.h||0)*scale)+'px';
+                if(f.type==='long_text'){
+                    el.style.cssText='position:relative;box-sizing:border-box;width:100%;min-height:175px;padding:12px;background:#fff;border:2px solid #2563eb;border-radius:14px;display:flex;flex-direction:column;align-items:stretch;gap:8px;box-shadow:0 4px 14px rgba(37,99,235,.10);direction:ltr;text-align:left;';
+                    const prompt=document.createElement('div');prompt.textContent=f.prompt||'اكتب إجابتك هنا';prompt.style.cssText='font-size:18px;font-weight:800;color:#1e3a8a;line-height:1.7;';
+                    const hint=document.createElement('div');hint.textContent='Write your paragraph here. You can review all your sentences before submitting.';hint.style.cssText='font-size:14px;color:#475569;';
+                    el.append(prompt,hint);
+                    el.innerHTML+=`<textarea id="${f.id}" aria-label="Long written answer" placeholder="Start writing here... Write your seven sentences, then review them." style="box-sizing:border-box;display:block;width:100%;min-height:105px;max-height:155px;flex:1;border:1px solid #94a3b8;border-radius:10px;background:#f8fafc;resize:vertical;outline:none;padding:14px;font-size:18px;line-height:1.9;direction:ltr;text-align:left;white-space:pre-wrap;"></textarea><div style="font-size:13px;color:#64748b;text-align:left">You can scroll through your answer, review it, and make changes before submitting.</div>`;
+                    longAnswers.appendChild(el);
+                }else{
+                    el.style.cssText=`position:absolute;box-sizing:border-box;background:#fef08a;border:2px dashed #ca8a04;border-radius:5px;display:flex;align-items:center;justify-content:center;left:${f.x}%;top:${f.y}%;width:${fieldWidth};height:${fieldHeight};max-width:100%;overflow:hidden;`;
+                    let inputHtml='';
+                    if(f.type==='short_text')inputHtml=`<input type="text" id="${f.id}" style="box-sizing:border-box;width:100%;height:100%;min-width:0;border:none;background:transparent;text-align:center;font-weight:bold;outline:none;font-size:clamp(10px,2.5vw,16px);">`;
+                    else inputHtml=`<input type="text" id="${f.id}" style="box-sizing:border-box;width:100%;height:100%;min-width:0;border:none;background:transparent;text-align:center;font-weight:bold;outline:none;font-size:clamp(10px,2.5vw,16px);">`;
+                    el.innerHTML=inputHtml;fieldsDiv.appendChild(el);
+                }
+            });
+        };
+        img.onerror=()=>{
+            stopStudentWorksheetTimer();document.getElementById('stWorkspace').style.display='none';document.getElementById('stSubmitArea').style.display='none';document.getElementById('stInfoForm').style.display='block';
+            document.getElementById('stTitle').innerText='❌ تعذر عرض الصورة. تحقق من رابط الصورة وصلاحيات Firebase Storage.';
+            alert('Could not load the worksheet image. The Firebase Storage link may be invalid or inaccessible.');
+        };
+        img.src=window.currentStudentWorksheet.imageUrl;
+    } catch(error) {
+        console.error('Student worksheet start error:',error);
+        alert(error.message||'Could not start the worksheet.');
+        if(startBtn){startBtn.disabled=false;startBtn.textContent='🚀 Start Worksheet';}
+    }
+};
+
+window.showMyHomeworkResults = async function(){
+ const cls=document.getElementById('stClass').value, name=document.getElementById('stName').value;
+ const pin=(document.getElementById('stPin')&&document.getElementById('stPin').value||'').trim();
+ const box=document.getElementById('myHomeworkResults'); box.style.display='block';
+ if(!cls||!name){box.innerHTML='<b style="color:#b91c1c">Select your class and name first to view your results.</b>';return;}
+ if(!/^\d{4}$/.test(pin)){box.innerHTML='<b style="color:#b91c1c">أدخل رقمك السري المكوّن من أربعة أرقام للتحقق من هويتك.</b>';return;}
+ box.innerHTML='⏳ جارٍ التحقق من هويتك وتحميل نتائجك...';
+ try{
+  // لا نعتمد على جلسة فتح Worksheet؛ يمكن للطالب التحقق مباشرة عند طلب عرض النتائج.
+  let identity=window.currentStudentIdentity;
+  if(!identity||identity.studentClass!==cls||identity.studentName!==name||identity.pinHash!==await homeworkSha256(identity.studentKey+'|'+pin)){
+    const schoolId=String((window.currentStudentWorksheet&&window.currentStudentWorksheet.schoolId)||'global');
+    const studentKey=await homeworkSha256(schoolId+'|'+cls+'|'+homeworkNormalizeName(name));
+    const pinHash=await homeworkSha256(studentKey+'|'+pin);
+    identity={schoolId,studentKey,pinHash,studentName:name,studentClass:cls};
+  }
+  const callable=firebase.app().functions('us-central1').httpsCallable('getStudentHomeworkResults');
+  const response=await callable({studentKey:identity.studentKey,pinHash:identity.pinHash,schoolId:identity.schoolId,studentClass:identity.studentClass,studentName:identity.studentName});
+  window.currentStudentIdentity=identity;
+  const items=(response&&response.data&&Array.isArray(response.data.results))?response.data.results:[];
+  if(!items.length){box.innerHTML='<b>لا توجد نتائج منشورة لك حتى الآن.</b>';return;}
+  box.innerHTML='<h3 style="margin-top:0;color:#0f766e">Your Verified Results</h3>'+items.map(x=>'<div style="padding:9px;margin:7px 0;background:white;border-radius:8px;border:1px solid #99f6e4"><b>'+safeStudentResult(x.worksheetTitle)+'</b><div>Score: <b>'+Number(x.score||0)+' / '+Number(x.maxScore||0)+'</b></div><div style="color:#047857;font-weight:bold">✔ Points have been added to your balance</div></div>').join('');
+ }catch(e){box.innerHTML='<span style="color:#b91c1c">تعذر تحميل النتائج: '+safeStudentResult(e.message||e)+'</span>';}
+};
+function safeStudentResult(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+
+
+window.showStudentHomeworkHonorBoard = async function(period) {
+  const cls = document.getElementById('stClass')?.value || window.currentStudentIdentity?.studentClass || '';
+  const name = document.getElementById('stName')?.value || window.currentStudentIdentity?.studentName || '';
+  const pin = (document.getElementById('stPin')?.value || '').trim();
+
+  // اختر صندوق العرض الموجود داخل القسم الظاهر فعلياً.
+  // لا نستخدم أول ID مباشرة لأن صناديق الأقسام الأخرى موجودة في DOM وهي مخفية.
+  const isVisible = (el) => {
+    if (!el) return false;
+    const style = window.getComputedStyle(el);
+    return style.display !== 'none' && style.visibility !== 'hidden' &&
+           el.getClientRects().length > 0;
+  };
+  const successSection = document.getElementById('stSuccess');
+  const submitSection = document.getElementById('stSubmitArea');
+  let box = null;
+  if (isVisible(successSection)) {
+    box = document.getElementById('studentHomeworkHonorBoardSuccess');
+  } else if (isVisible(submitSection)) {
+    box = document.getElementById('studentHomeworkHonorBoard');
+  } else {
+    box = document.getElementById('myHomeworkResults');
+  }
+  if (!box) return;
+  box.style.display = 'block';
+  if (!cls || !name) {
+    box.innerHTML = '<b style="color:#b91c1c">Select your class and name first.</b>';
+    return;
+  }
+  if (!/^\d{4}$/.test(pin) && !window.currentStudentIdentity?.pinHash) {
+    box.innerHTML = '<b style="color:#b91c1c">أدخل رقمك السري المكوّن من أربعة أرقام للتحقق من هويتك.</b>';
+    return;
+  }
+  const selectedPeriod = period || 'weekly';
+  box.innerHTML = '⏳ جارٍ التحقق من هويتك وتحميل لوحة الشرف...';
+  try {
+    let identity = window.currentStudentIdentity;
+    const schoolId = String((window.currentStudentWorksheet && window.currentStudentWorksheet.schoolId) || identity?.schoolId || 'global');
+    if (!identity || identity.studentClass !== cls || identity.studentName !== name ||
+        (pin && identity.pinHash !== await homeworkSha256(identity.studentKey + '|' + pin))) {
+      const studentKey = await homeworkSha256(schoolId + '|' + cls + '|' + homeworkNormalizeName(name));
+      const pinHash = await homeworkSha256(studentKey + '|' + pin);
+      identity = { schoolId, studentKey, pinHash, studentName: name, studentClass: cls };
+    }
+    const call = firebase.app().functions('us-central1').httpsCallable('getHomeworkHonorBoard');
+    const response = await call({
+      studentMode: true, period: selectedPeriod, classId: cls,
+      schoolId: identity.schoolId, studentKey: identity.studentKey,
+      pinHash: identity.pinHash, studentName: identity.studentName
+    });
+    const data = response?.data || {};
+    if (data.success !== true) throw new Error('لم يؤكد الخادم تحميل لوحة الشرف.');
+    window.currentStudentIdentity = identity;
+    const students = Array.isArray(data.students) ? data.students : [];
+    const periodLabel = selectedPeriod === 'weekly' ? 'الأسبوع الحالي' : selectedPeriod === 'monthly' ? 'الشهر الحالي' : 'الإجمالية';
+    const medals = ['🥇','🥈','🥉'];
+    box.innerHTML = `
+      <div style="text-align:center">
+        <div style="font-size:38px">🏆✨</div>
+        <h3 style="color:#92400e;margin:5px 0 12px">لوحة الشرف في واجبات النقاط المنزلية</h3>
+        <div style="font-weight:bold;color:#78350f;margin-bottom:12px">${periodLabel} — ${safeStudentResult(cls)}</div>
+        <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          <button type="button" onclick="showStudentHomeworkHonorBoard('weekly')" style="padding:9px 14px;border:0;border-radius:10px;background:${selectedPeriod==='weekly'?'#92400e':'#fde68a'};color:${selectedPeriod==='weekly'?'white':'#78350f'};font-weight:bold">الأسبوعية</button>
+          <button type="button" onclick="showStudentHomeworkHonorBoard('monthly')" style="padding:9px 14px;border:0;border-radius:10px;background:${selectedPeriod==='monthly'?'#92400e':'#fde68a'};color:${selectedPeriod==='monthly'?'white':'#78350f'};font-weight:bold">الشهرية</button>
+          <button type="button" onclick="showStudentHomeworkHonorBoard('all')" style="padding:9px 14px;border:0;border-radius:10px;background:${selectedPeriod==='all'?'#92400e':'#fde68a'};color:${selectedPeriod==='all'?'white':'#78350f'};font-weight:bold">الإجمالية</button>
+        </div>
+      </div>
+      ${students.length ? students.map((s,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:10px;margin:7px 0;background:${i===0?'#fef3c7':'white'};border:1px solid ${i===0?'#f59e0b':'#fde68a'};border-radius:12px">
+        <span style="font-size:25px;min-width:32px;text-align:center">${medals[i]||(''+(i+1))}</span>
+        <b style="flex:1">${safeStudentResult(s.name)}</b>
+        <strong style="color:#92400e">${Number(s.points||0)} points</strong>
+      </div>`).join('') : '<div style="text-align:center;padding:16px;background:white;border-radius:12px">No homework points have been recorded for this period yet.</div>'}
+    `;
+  } catch (error) {
+    box.innerHTML = '<span style="color:#b91c1c">تعذر تحميل لوحة الشرف: '+safeStudentResult(error.message || error)+'</span>';
+  }
+};
+
+window.closeWorksheetFinalReport = function(){
+    const report=document.getElementById('stSuccess');
+    if(report) report.style.display='none';
+    const form=document.getElementById('stInfoForm');
+    if(form) form.style.display='block';
+    window.scrollTo({top:0,behavior:'smooth'});
+};
+
+async function loadWorksheetFinalReport(identity, worksheetId, submitData){
+    const title=String(window.currentStudentWorksheet?.title||'الملزمة الإثرائية');
+    document.getElementById('worksheetReportTitle').textContent=title;
+    document.getElementById('worksheetReportName').textContent=identity.studentName||'—';
+    document.getElementById('worksheetReportClass').textContent=identity.studentClass||'—';
+    document.getElementById('worksheetReportDate').textContent=new Intl.DateTimeFormat('ar-QA',{timeZone:'Asia/Qatar',dateStyle:'full',timeStyle:'short'}).format(new Date());
+    const scoreEl=document.getElementById('worksheetReportScore');
+    const percentEl=document.getElementById('worksheetReportPercent');
+    const statusEl=document.getElementById('worksheetReportPointsStatus');
+    scoreEl.textContent='تم استلام إجاباتك';
+    percentEl.textContent='جارٍ تحميل الدرجة المعتمدة...';
+    statusEl.textContent='⏳ جارٍ التحقق من تسجيل النقاط في رصيدك...';
+    try{
+        const call=firebase.app().functions('us-central1').httpsCallable('getStudentHomeworkResults');
+        const resultResponse=await call({studentKey:identity.studentKey,pinHash:identity.pinHash,schoolId:identity.schoolId,studentClass:identity.studentClass,studentName:identity.studentName});
+        const items=Array.isArray(resultResponse?.data?.results)?resultResponse.data.results:[];
+        const expectedTitle=title.trim().toLowerCase();
+        const match=items.slice().reverse().find(item=>String(item.worksheetTitle||'').trim().toLowerCase()===expectedTitle)
+          || items.slice().reverse().find(item=>String(item.worksheetId||'')===String(worksheetId||''));
+        if(match && Number.isFinite(Number(match.score)) && Number.isFinite(Number(match.maxScore)) && Number(match.maxScore)>0){
+            const score=Number(match.score),max=Number(match.maxScore),pct=Math.round(score/max*100);
+            scoreEl.textContent=score+' / '+max;
+            percentEl.textContent=pct+'% من الدرجة الكلية';
+            statusEl.textContent='✅ تم التحقق من النتيجة وتسجيل النقاط في رصيدك بنظام POINTS.';
+        }else{
+            scoreEl.textContent='تم حفظ الإجابات';
+            percentEl.textContent='الدرجة قيد التحديث';
+            statusEl.textContent='✅ تم حفظ إجاباتك بنجاح. سيتم عرض النقاط فور ظهور النتيجة المعتمدة في سجل واجباتك.';
+        }
+    }catch(error){
+        console.warn('Worksheet report score lookup:',error);
+        scoreEl.textContent='تم حفظ الإجابات';
+        percentEl.textContent='الدرجة قيد التحديث';
+        statusEl.textContent='✅ تم تأكيد حفظ إجاباتك. تعذر تحميل تفاصيل الرصيد الآن؛ يمكنك مراجعة نقاط واجباتك لاحقًا.';
+    }
+}
+
+window.submitStudentAnswers = async function(autoSubmit=false) {
+    const identity=window.currentStudentIdentity;
+    if(!identity||!identity.studentKey||!identity.pinHash||!window.currentStudentAttemptId){alert('انتهت جلسة التحقق. ارجع وأدخل الصف والاسم والرقم السري مرة أخرى.');return;}
+    const btn=document.querySelector('#stSubmitArea button');
+    const fields=Array.isArray(window.currentStudentWorksheet&&window.currentStudentWorksheet.fields)?window.currentStudentWorksheet.fields:[];
+    if(!fields.length){alert('The worksheet cannot be submitted because its questions did not load correctly.');return;}
+    const answers={};
+    fields.forEach(f=>{
+        const input=document.getElementById(f.id);
+        answers[f.id]=input?String(input.value==null?'':input.value).trim():'';
+    });
+    if(btn){btn.disabled=true;btn.textContent=autoSubmit?'⏳ Time is up. Submitting...':'⏳ Submitting answers...';}
+    try{
+        const worksheetId=new URLSearchParams(window.location.search).get('id');
+        const callable=firebase.app().functions('us-central1').httpsCallable('submitStudentWorksheetAnswers');
+        const response=await callable({
+            worksheetId,attemptId:window.currentStudentAttemptId,schoolId:identity.schoolId,studentKey:identity.studentKey,
+            pinHash:identity.pinHash,studentName:identity.studentName,studentClass:identity.studentClass,answers
+        });
+        if(!response||!response.data||response.data.success!==true)throw new Error('لم يؤكد الخادم حفظ الإجابات.');
+        stopStudentWorksheetTimer();
+        document.getElementById('stWorkspace').style.display='none';
+        document.getElementById('stSubmitArea').style.display='none';
+        document.getElementById('stInfoForm').style.display='none';
+        document.getElementById('stSuccess').style.display='block';
+        document.getElementById('stSuccess').scrollIntoView({behavior:'smooth',block:'start'});
+        await loadWorksheetFinalReport(identity,worksheetId,response.data);
+        // كل دورة إعادة تفعيل تُدار من الخادم، ولا تُمنح نقاط إضافية من واجهة الطالب.
+    }catch(error){
+        console.error('Student answers submit error:',error);
+        alert(error.message||'Could not submit your answers.');
+        if(btn){btn.disabled=false;btn.textContent='✅ Submit Answers';}
+    }
+}
+
+
+// ==================== تحدي اليوم: student experience ====================
+window.__dailyChallengeTimer = null;
+window.__dailyChallengeIdentity = null;
+window.__dailyChallengeCurrent = null;
+
+function dailyChallengeClearTimer(){
+ if(window.__dailyChallengeTimer){clearInterval(window.__dailyChallengeTimer);window.__dailyChallengeTimer=null;}
+}
+function dailyChallengeSchoolId(){
+ const params=new URLSearchParams(window.location.search);
+ return String(
+   window.currentStudentWorksheet?.schoolId ||
+   window.currentStudentIdentity?.schoolId ||
+   params.get("schoolId") ||
+   "global"
+ ).trim();
+}
+async function dailyChallengeIdentity(){
+ const cls=String(document.getElementById("stClass")?.value||"").trim();
+ const name=String(document.getElementById("stName")?.value||"").trim();
+ const pin=String(document.getElementById("stPin")?.value||"").trim();
+ if(!cls||!name)throw new Error("Select your class and name first.");
+ if(!/^\d{4}$/.test(pin))throw new Error("أدخل رقمك السري المكوّن من أربعة أرقام.");
+ const schoolId=dailyChallengeSchoolId();
+ const studentKey=await homeworkSha256(schoolId+"|"+cls+"|"+homeworkNormalizeName(name));
+ const pinHash=await homeworkSha256(studentKey+"|"+pin);
+ const identity={schoolId,studentKey,pinHash,studentName:name,studentClass:cls};
+ window.__dailyChallengeIdentity=identity;
+ window.currentStudentIdentity=identity;
+ return identity;
+}
+function dailyChallengeNode(tag,text,className){
+ const el=document.createElement(tag);
+ if(text!==undefined)el.textContent=String(text);
+ if(className)el.className=className;
+ return el;
+}
+function dailyChallengeShowMessage(text,isError){
+ const host=document.getElementById("dailyChallengeContent");
+ host.replaceChildren();
+ const box=dailyChallengeNode("div",text);
+ box.style.cssText="padding:14px;border-radius:12px;background:"+(isError?"#fee2e2":"#fff")+";color:"+(isError?"#991b1b":"#334155")+";font-weight:bold;line-height:1.8";
+ host.appendChild(box);
+}
+window.openDailyChallenge=async function(){
+ if(studentActivitiesHolidayGuard()) return;
+ const panel=document.getElementById("dailyChallengePanel");
+ panel.style.display="block";
+ panel.scrollIntoView({behavior:"smooth",block:"start"});
+ await loadDailyChallenge();
+};
+window.closeDailyChallenge=function(){
+ dailyChallengeClearTimer();
+ document.getElementById("dailyChallengePanel").style.display="none";
+};
+window.loadDailyChallenge=async function(){
+  if(studentActivitiesHolidayGuard()) return;
+ dailyChallengeClearTimer();
+ const host=document.getElementById("dailyChallengeContent");
+ host.textContent="⏳ جارٍ التحقق من بياناتك وتحميل تحدي اليوم...";
+ try{
+  const identity=await dailyChallengeIdentity();
+  const response=await firebase.app().functions("us-central1").httpsCallable("getDailyChallenge")(identity);
+  const data=response?.data||{};
+  if(data.success!==true)throw new Error("لم يؤكد الخادم تحميل التحدي.");
+  if(!data.found){
+    dailyChallengeShowMessage(data.message||"لا يوجد تحدٍ منشور لفصلك اليوم. ترقب تحدي الغد! 🌟",false);
+    return;
+  }
+  window.__dailyChallengeCurrent=data;
+  if(data.attemptState==="submitted" || data.attemptState==="pending_review"){
+    dailyChallengeRenderResult(data.attemptResult||{},data.challenge);
+    return;
+  }
+  if(data.attemptState==="expired"){
+    dailyChallengeShowMessage("انتهى وقت محاولتك اليومية. حاول مرة أخرى غدًا! 🔥",true);
+    return;
+  }
+  if(data.state==="upcoming"){
+    dailyChallengeShowMessage("⏰ لم يحن موعد فتح التحدي بعد. يبدأ في "+new Date(data.challenge.openAtMillis).toLocaleTimeString("ar-QA",{hour:"2-digit",minute:"2-digit"})+" بتوقيت قطر.",false);
+    return;
+  }
+  if(data.state==="closed"){
+    dailyChallengeShowMessage("انتهى وقت تحدي اليوم. انتظر تحدي الغد! 🌙",false);
+    return;
+  }
+  dailyChallengeRenderIntro(data);
+ }catch(error){
+  console.error("Daily challenge load failed:",error);
+  dailyChallengeShowMessage(error.message||"تعذر تحميل تحدي اليوم.",true);
+ }
+};
+function dailyChallengeRenderIntro(data){
+ const host=document.getElementById("dailyChallengeContent");
+ host.replaceChildren();
+ const c=data.challenge||{};
+ host.appendChild(dailyChallengeNode("div",c.title||"تحدي اليوم"));
+ host.lastChild.style.cssText="font-size:20px;font-weight:900;color:#9a3412;margin-bottom:8px";
+ host.appendChild(dailyChallengeNode("p","التحدي جاهز! أمامك "+Number(c.durationSeconds||60)+" ثانية. يمكنك الحصول على ما يصل إلى "+Number(c.rewardPoints||0)+" points بحسب إجاباتك الصحيحة."));
+ const btn=dailyChallengeNode("button","🚀 ابدأ التحدي الآن");
+ btn.className="action-btn primary";btn.style.cssText="width:100%;background:linear-gradient(135deg,#ea580c,#f59e0b)";
+ btn.onclick=()=>startDailyChallenge();
+ host.appendChild(btn);
+}
+window.startDailyChallenge=async function(){
+  if(studentActivitiesHolidayGuard()) return;
+ const host=document.getElementById("dailyChallengeContent");
+ try{
+  const identity=window.__dailyChallengeIdentity||await dailyChallengeIdentity();
+  const response=await firebase.app().functions("us-central1").httpsCallable("startDailyChallengeAttempt")(identity);
+  const data=response?.data||{};
+  if(data.alreadyPendingReview){
+    dailyChallengeRenderResult({pendingReview:true,awardedPoints:0},window.__dailyChallengeCurrent?.challenge);
+    return;
+  }
+  if(data.alreadyCompleted){
+    dailyChallengeRenderResult({correct:data.correct,awardedPoints:data.awardedPoints,maxPoints:data.maxPoints},window.__dailyChallengeCurrent?.challenge);
+    return;
+  }
+  if(data.success!==true||!data.challenge)throw new Error("لم يؤكد الخادم بدء التحدي.");
+  dailyChallengeRenderQuestion(data.challenge,data.expiresAtMillis);
+ }catch(error){
+  dailyChallengeShowMessage(error.message||"تعذر بدء التحدي.",true);
+ }
+};
+function dailyChallengeAddLabeledField(host,labelText,field){
+ const wrapper=dailyChallengeNode("div");wrapper.style.cssText="margin:10px 0;padding:10px;background:#fff;border:1px solid #fed7aa;border-radius:10px;";
+ const label=dailyChallengeNode("label",labelText);label.style.cssText="display:block;font-weight:bold;margin-bottom:7px;color:#334155;";
+ field.style.cssText=(field.style.cssText||"")+";width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;";
+ wrapper.append(label,field);host.appendChild(wrapper);return field;
+}
+function dailyChallengeRenderQuestion(challenge,expiresAtMillis){
+ dailyChallengeClearTimer();window.__dailyChallengeCurrent={...(window.__dailyChallengeCurrent||{}),challenge};
+ const host=document.getElementById("dailyChallengeContent");host.replaceChildren();
+ const title=dailyChallengeNode("h3",challenge.title||"تحدي اليوم");title.style.color="#9a3412";host.appendChild(title);
+ const timer=dailyChallengeNode("div","");timer.id="dailyChallengeTimer";timer.style.cssText="padding:10px;text-align:center;background:#1e3a8a;color:#fff;border-radius:10px;font-size:20px;font-weight:bold;margin-bottom:12px";host.appendChild(timer);
+ const question=dailyChallengeNode("p",challenge.question||"");question.style.cssText="font-size:18px;font-weight:bold;line-height:1.8";host.appendChild(question);
+ const type=String(challenge.type||"mcq");
+ if(type==="matching"){
+  const note=dailyChallengeNode("div","اكتب رقم الجملة المناسبة في المربع الصغير أمام كل جملة. لا تحتاج إلى رسم خطوط.");note.style.cssText="background:#fff7ed;color:#9a3412;padding:10px;border-radius:10px;margin:10px 0;font-weight:bold;";host.appendChild(note);
+  const columns=dailyChallengeNode("div");columns.style.cssText="display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:start;";
+  const left=dailyChallengeNode("div");left.appendChild(dailyChallengeNode("b","القائمة الأولى"));
+  (challenge.matchingLeft||[]).forEach((text,index)=>{const row=dailyChallengeNode("div");row.style.cssText="display:flex;gap:6px;align-items:center;padding:8px;margin:7px 0;background:#eff6ff;border-radius:9px;";
+   const box=dailyChallengeNode("input");box.type="number";box.min="1";box.max="4";box.step="1";box.inputMode="numeric";box.id="dailyMatch"+(index+1);box.style.cssText="width:48px;min-width:48px;padding:7px;text-align:center;font-weight:bold;border:2px solid #f59e0b;border-radius:8px;";
+   const sentence=dailyChallengeNode("span",String(index+1)+". "+text);sentence.style.cssText="font-size:14px;line-height:1.6;";row.append(box,sentence);left.appendChild(row);
+  });
+  const right=dailyChallengeNode("div");right.appendChild(dailyChallengeNode("b","القائمة الثانية"));
+  (challenge.matchingRight||[]).forEach((text,index)=>{const row=dailyChallengeNode("div",String(index+1)+". "+text);row.style.cssText="padding:9px;margin:7px 0;background:#f0fdf4;border-radius:9px;font-size:14px;line-height:1.6;";right.appendChild(row);});
+  columns.append(left,right);host.appendChild(columns);
+ }else if(type==="fill_blank"){
+  const bank=dailyChallengeNode("div");bank.style.cssText="padding:12px;background:#fff7ed;border:1px solid #fdba74;border-radius:12px;margin:10px 0;text-align:center;";
+  bank.appendChild(dailyChallengeNode("b","بنك الكلمات"));const bankText=dailyChallengeNode("div",(challenge.wordBank||[]).join("  —  "));bankText.style.cssText="margin-top:8px;font-weight:bold;color:#9a3412;line-height:1.9;";bank.appendChild(bankText);host.appendChild(bank);
+  (challenge.blanks||[]).forEach((blank,index)=>{const wrapper=dailyChallengeNode("div");wrapper.style.cssText="margin:10px 0;padding:12px;background:#fff;border:1px solid #dbeafe;border-radius:10px;";
+   const sentence=dailyChallengeNode("div",String(index+1)+". "+blank.sentence);sentence.style.cssText="font-weight:bold;line-height:1.8;margin-bottom:8px;";wrapper.appendChild(sentence);
+   const select=dailyChallengeNode("select");select.id="dailyBlank"+(index+1);const empty=dailyChallengeNode("option","اختر الكلمة المناسبة");empty.value="";select.appendChild(empty);
+   (challenge.wordBank||[]).forEach(word=>{const option=dailyChallengeNode("option",word);option.value=word;select.appendChild(option);});
+   select.style.cssText="width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font-size:16px;background:#fff;";wrapper.appendChild(select);host.appendChild(wrapper);
+  });
+ }else if(type==="writing"){
+  const prompt=dailyChallengeNode("div",challenge.writingPrompt||challenge.question);prompt.style.cssText="padding:12px;background:#fff7ed;border-radius:10px;font-size:17px;font-weight:bold;line-height:1.8;margin:10px 0;";host.appendChild(prompt);
+  const instruction=dailyChallengeNode("div",challenge.writingInstructions||"Write seven short sentences.");instruction.style.cssText="color:#475569;margin-bottom:10px;";host.appendChild(instruction);
+  for(let i=1;i<=7;i++){const area=dailyChallengeNode("textarea");area.id="dailyWriting"+i;area.rows=2;area.maxLength=300;area.placeholder="الجملة رقم "+i;dailyChallengeAddLabeledField(host,"الجملة "+i,area);}
+ }else if(type==="correct_verb"){
+  const sentence=dailyChallengeNode("div",challenge.verbSentence||"");sentence.style.cssText="padding:16px;background:#fff7ed;border-radius:10px;text-align:center;font-size:20px;font-weight:bold;line-height:1.8;margin:12px 0;";host.appendChild(sentence);
+  const answer=dailyChallengeNode("input");answer.id="dailyVerbAnswer";answer.type="text";answer.maxLength=80;answer.placeholder="اكتب الفعل بعد تصحيحه";dailyChallengeAddLabeledField(host,"Correct the verb in brackets:",answer);
+ }else{
+  (challenge.options||[]).forEach(option=>{const label=dailyChallengeNode("label");label.style.cssText="display:flex;align-items:center;gap:10px;padding:12px;margin:8px 0;background:#fff;border:1px solid #fed7aa;border-radius:12px;cursor:pointer;";
+   const radio=document.createElement("input");radio.type="radio";radio.name="dailyChallengeAnswer";radio.value=option.id;radio.style.cssText="width:20px;height:20px;flex:0 0 20px;";
+   const text=dailyChallengeNode("span",option.text);text.style.flex="1";label.append(radio,text);host.appendChild(label);
+  });
+ }
+ const submit=dailyChallengeNode("button","إرسال الإجابة");submit.className="action-btn success";submit.style.width="100%";submit.id="dailyChallengeSubmit";submit.onclick=submitDailyChallenge;host.appendChild(submit);
+ const tick=()=>{const remaining=Math.max(0,Number(expiresAtMillis)-Date.now());const seconds=Math.ceil(remaining/1000);const el=document.getElementById("dailyChallengeTimer");if(el)el.textContent="⏳ الوقت المتبقي: "+Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");if(seconds<=0){dailyChallengeClearTimer();const btn=document.getElementById("dailyChallengeSubmit");if(btn){btn.disabled=true;btn.textContent="انتهى الوقت";}}};
+ tick();window.__dailyChallengeTimer=setInterval(tick,1000);
+}
+window.submitDailyChallenge=async function(){
+ const type=String(window.__dailyChallengeCurrent?.challenge?.type||"mcq");const payload={};
+ if(type==="mcq"){const selected=document.querySelector('input[name="dailyChallengeAnswer"]:checked');if(!selected){alert("اختر إجابة قبل الإرسال.");return;}payload.answerOptionId=selected.value;
+ }else if(type==="matching"){payload.matches=Array.from({length:4},(_,i)=>Number(document.getElementById("dailyMatch"+(i+1))?.value));if(payload.matches.some(x=>!Number.isInteger(x)||x<1||x>4)||new Set(payload.matches).size!==4){alert("أكمل مربعات التوصيل الأربعة بأرقام من 1 إلى 4 دون تكرار.");return;}
+ }else if(type==="fill_blank"){payload.answers=Array.from({length:5},(_,i)=>document.getElementById("dailyBlank"+(i+1))?.value||"");if(payload.answers.some(x=>!x)){alert("اختر كلمة لكل فراغ من بنك الكلمات.");return;}
+ }else if(type==="correct_verb"){payload.answerText=String(document.getElementById("dailyVerbAnswer")?.value||"").trim();if(!payload.answerText){alert("اكتب الفعل بعد تصحيحه.");return;}
+ }else if(type==="writing"){payload.sentences=Array.from({length:7},(_,i)=>String(document.getElementById("dailyWriting"+(i+1))?.value||"").trim());if(payload.sentences.some(x=>!x)){alert("اكتب الجمل السبع القصيرة قبل الإرسال.");return;}}
+ const btn=document.getElementById("dailyChallengeSubmit");if(btn){btn.disabled=true;btn.textContent="⏳ جارٍ اعتماد إجابتك...";}dailyChallengeClearTimer();
+ try{const identity=window.__dailyChallengeIdentity||await dailyChallengeIdentity();const response=await firebase.app().functions("us-central1").httpsCallable("submitDailyChallengeAttempt")({...identity,...payload});const data=response?.data||{};if(data.success!==true)throw new Error("لم يؤكد الخادم اعتماد الإجابة.");dailyChallengeRenderResult(data,window.__dailyChallengeCurrent?.challenge);
+ }catch(error){dailyChallengeShowMessage(error.message||"تعذر إرسال الإجابة.",true);}
+}
+function dailyChallengeRenderResult(result,challenge){
+ dailyChallengeClearTimer();const host=document.getElementById("dailyChallengeContent");host.replaceChildren();
+ if(result.pendingReview){const title=dailyChallengeNode("h3","✅ تم إرسال موضوعك للمعلم بنجاح");title.style.cssText="color:#15803d;text-align:center;font-size:21px;";host.appendChild(title);
+  const note=dailyChallengeNode("div","موضوعك المكوّن من سبع جمل وصل إلى المعلم للمراجعة. ستُضاف النقاط إلى رصيدك بعد اعتماد التقييم.");note.style.cssText="padding:14px;background:#fff7ed;border-radius:12px;line-height:1.9;text-align:center;margin:12px 0;";host.appendChild(note);
+ }else{const correct=result.correct===true,awarded=Number(result.awardedPoints||0),maximum=Number(result.maxPoints||challenge?.rewardPoints||0);
+  const title=dailyChallengeNode("h3",correct?"🎉 إجابة صحيحة! أحسنت يا بطل":awarded>0?"👏 إجابة جيدة! حصلت على نقاط":"💪 محاولة رائعة! حاول غدًا");title.style.cssText="color:"+(awarded>0?"#15803d":"#b45309")+";text-align:center;font-size:22px";host.appendChild(title);
+  const scoreText=awarded>0?"حصلت على "+awarded+" من "+maximum+" points 🏆":"لم تحصل على نقاط هذه المرة، لكن التعلم مكسب!";
+  const score=dailyChallengeNode("div",scoreText);score.style.cssText="text-align:center;font-weight:bold;padding:12px;background:#fff;border-radius:12px;margin:10px 0";host.appendChild(score);
+ }
+ const explanation=String(result.explanation||challenge?.explanation||"");if(explanation){const note=dailyChallengeNode("p","💡 "+explanation);note.style.cssText="line-height:1.8;color:#475569";host.appendChild(note);}
+ host.appendChild(dailyChallengeNode("div","اكتمل تحدي اليوم. نراك في تحدي الغد! 🔥")).style.cssText="text-align:center;color:#9a3412;font-weight:bold;margin-top:12px";
+}
+
+
+ 
+// زر «العب واكسب» ظاهر دائمًا؛ الفحص يحدث عند ضغط الطالب عليه فقط.
+async function questionHunterResolveIdentity(){
+ const cls=String(document.getElementById("stClass")?.value||"").trim();
+ const name=String(document.getElementById("stName")?.value||"").trim();
+ const pin=String(document.getElementById("stPin")?.value||"").trim();
+ if(!cls||!name)throw new Error("Select your class and name first.");
+ if(!/^\d{4}$/.test(pin))throw new Error("أدخل الرقم السري المكوّن من أربعة أرقام.");
+ const response=await firebase.app().functions("us-central1").httpsCallable("getQuestionHunterStudentAvailability")({
+  studentClass:cls,studentName:name,pin
+ });
+ const data=response?.data||{};
+ if(data.success!==true||!data.identity)throw new Error("لم يتمكن النظام من التحقق من هوية الطالب.");
+ window.__questionHunterIdentity=data.identity;
+ return data;
+}
+window.questionHunterLaunch=async function(){
+ // أيام الإجازة: اعرض نافذة الإجازة فقط ولا تتصل بالخادم.
+ if(studentActivitiesHolidayGuard())return;
+ const button=document.getElementById("questionHunterLaunchBtn");
+ const status=document.getElementById("questionHunterAvailabilityMsg");
+ if(!button)return;
+ const originalText=button.textContent;
+ button.disabled=true;
+ button.textContent="⏳ جارٍ التحقق من اللعبة...";
+ if(status){status.style.display="none";status.textContent="";}
+ try{
+  const data=await questionHunterResolveIdentity();
+  if(data.found!==true){
+   if(status){
+    status.style.display="block";
+    status.style.background="#fff7ed";
+    status.style.color="#9a3412";
+    status.textContent=(data.message||"لا توجد لعبة منشورة لشعبتك اليوم. ترقب اللعبة القادمة! 🎯")+
+      (data.dateKey?"\\nتاريخ اللعبة الذي يفحصه النظام: "+data.dateKey:"")+
+      (data.otherDate?"\\nوجدنا لعبة سابقة بتاريخ: "+data.otherDate:"");
+   }
+   return;
+  }
+  if(status){status.style.display="none";status.textContent="";}
+  await openQuestionHunter();
+ }catch(error){
+  if(status){
+   status.style.display="block";
+   status.style.background="#fef2f2";
+   status.style.color="#991b1b";
+   status.textContent=error.message||"تعذر التحقق من اللعبة. راجع بياناتك وحاول مرة أخرى.";
+  }
+ }finally{
+  button.disabled=false;
+  button.textContent=originalText;
+ }
+};
+// ==================== صائد الأسئلة — Question Hunter ====================
+window.__questionHunterState=null;
+function questionHunterStopTargetMotion(){
+ if(window.__qhunterAnimationFrame){cancelAnimationFrame(window.__qhunterAnimationFrame);window.__qhunterAnimationFrame=0;}
+ if(window.QuestionHunter3D)window.QuestionHunter3D.stop();
+}
+function questionHunterMessage(text,isError=false){
+ questionHunterStopTargetMotion();
+ const host=document.getElementById("questionHunterContent");host.replaceChildren();
+ const box=dailyChallengeNode("div",text);box.style.cssText="padding:14px;border-radius:12px;background:"+(isError?"#fee2e2":"#fff")+";color:"+(isError?"#991b1b":"#164e63")+";font-weight:bold;line-height:1.9;text-align:center;";
+ host.appendChild(box);
+}
+window.openQuestionHunter=async function(){
+ if(studentActivitiesHolidayGuard()) return;
+ const panel=document.getElementById("questionHunterPanel");panel.style.display="block";panel.scrollIntoView({behavior:"smooth",block:"start"});
+ await loadQuestionHunter();
+};
+window.closeQuestionHunter=function(){questionHunterStopTargetMotion();document.getElementById("questionHunterPanel").style.display="none";};
+window.loadQuestionHunter=async function(){
+ if(studentActivitiesHolidayGuard()) return;
+ questionHunterMessage("⏳ جارٍ التحقق من بيانات الطالب وتحميل اللعبة...");
+ try{
+  const verified=await questionHunterResolveIdentity();
+  if(!verified)throw new Error("اختر الصف واسمك وأدخل الرقم السري أولاً.");
+  if(verified.found!==true){questionHunterMessage("لا توجد لعبة منشورة لفصلك اليوم. ترقب اللعبة القادمة! 🎯",false);return;}
+  const identity=verified.identity;
+  const response=await firebase.app().functions("us-central1").httpsCallable("getActiveQuestionHunterGame")(identity);
+  const data=response?.data||{};if(data.success!==true)throw Error("لم يؤكد الخادم تحميل اللعبة.");
+  if(!data.found){questionHunterMessage(data.message||"لا توجد لعبة منشورة لفصلك اليوم.",false);return;}
+  window.__questionHunterState={identity,game:data.game,session:null,sessionId:"",question:null};
+  if(data.session?.status==="completed"){questionHunterRenderCompleted(data.session);return;}
+  questionHunterRenderIntro(data.game,data.session);
+ }catch(error){console.error("Question Hunter load failed:",error);questionHunterMessage(error.message||"تعذر تحميل اللعبة.",true);}
+};
+function questionHunterRenderIntro(game,session){
+ questionHunterStopTargetMotion();
+ const host=document.getElementById("questionHunterContent");host.replaceChildren();
+ const title=dailyChallengeNode("h3","🎮 اختر طريقة اللعب");title.style.cssText="font-size:24px;color:#075985;text-align:center;margin:4px 0 10px;";host.appendChild(title);
+ const desc=dailyChallengeNode("p","اختر أسلوب التصويب الذي تفضله. في كل جولة لديك محاولة واحدة فقط؛ الإصابة تفتح السؤال، والخطأ يضيّع سؤال الجولة.");desc.style.cssText="font-size:15px;line-height:1.9;text-align:center;color:#334155;margin:0 0 14px;";host.appendChild(desc);
+ if(session){
+  const stats=dailyChallengeNode("div","لقد بدأت اللعبة من قبل. الجولات المتبقية: "+Math.max(0,Number(session.questionCount||5)-Number(session.questionIndex||0))+" | نقاطك: "+Number(session.score||0));stats.style.cssText="padding:11px;background:#fff;border-radius:12px;text-align:center;margin:0 0 14px;color:#0f766e;font-weight:bold;";host.appendChild(stats);
+ }
+ const choices=dailyChallengeNode("div");choices.style.cssText="display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;";
+ const tap=dailyChallengeNode("button");tap.type="button";tap.style.cssText="flex:1 1 230px;min-height:190px;border:3px solid #0ea5e9;border-radius:18px;padding:18px;background:linear-gradient(145deg,#eff6ff,#dbeafe);color:#075985;box-shadow:0 6px 18px rgba(2,132,199,.15);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;";
+ const tapIcon=dailyChallengeNode("div","🎯");tapIcon.style.cssText="font-size:58px;line-height:1.2;";
+ const tapTitle=dailyChallengeNode("div","ساحة التصويب 3D");tapTitle.style.cssText="font-size:19px;font-weight:900;";
+ const tapInfo=dailyChallengeNode("div","أصب الهدف الطائر داخل مشهد ثلاثي الأبعاد");tapInfo.style.cssText="font-size:13px;line-height:1.6;color:#334155;";
+ tap.append(tapIcon,tapTitle,tapInfo);tap.onclick=()=>questionHunterStart("tap");choices.appendChild(tap);
+ const rocket=dailyChallengeNode("button");rocket.type="button";rocket.style.cssText="flex:1 1 230px;min-height:190px;border:3px solid #dc2626;border-radius:18px;padding:18px;background:linear-gradient(145deg,#fff1f2,#fee2e2);color:#991b1b;box-shadow:0 6px 18px rgba(220,38,38,.15);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;";
+ const rocketIcon=dailyChallengeNode("div","🚀");rocketIcon.style.cssText="font-size:58px;line-height:1.2;filter:drop-shadow(0 3px 3px rgba(127,29,29,.2));";
+ const rocketTitle=dailyChallengeNode("div","قاعدة الصواريخ 3D");rocketTitle.style.cssText="font-size:19px;font-weight:900;";
+ const rocketInfo=dailyChallengeNode("div","أطلق صاروخًا ثلاثي الأبعاد نحو الهدف المتحرك");rocketInfo.style.cssText="font-size:13px;line-height:1.6;color:#7f1d1d;";
+ rocket.append(rocketIcon,rocketTitle,rocketInfo);rocket.onclick=()=>questionHunterStart("rocket");choices.appendChild(rocket);
+ const extraModes=[
+  {id:"treasure",icon:"🗝️",title:"كنز المعرفة 3D",info:"تحرك بمستكشفك داخل عالم ثلاثي الأبعاد واجمع صناديق الكنز",border:"#d97706",bg:"linear-gradient(145deg,#fffbeb,#fde68a)",color:"#92400e"},
+  {id:"race",icon:"🏎️",title:"سباق الأبطال 3D",info:"قد سيارتك على مضمار حقيقي وتفادَ الحواجز حتى خط النهاية",border:"#16a34a",bg:"linear-gradient(145deg,#f0fdf4,#bbf7d0)",color:"#166534"},
+  {id:"blocks",icon:"🧊",title:"تحدي المكعبات 3D",info:"تحرك في عالم مكعبات ثلاثي الأبعاد واجمع المكعبات الذهبية",border:"#7c3aed",bg:"linear-gradient(145deg,#f5f3ff,#ddd6fe)",color:"#5b21b6"},
+  {id:"football",icon:"⚽",title:"ركلة الجزاء 3D",info:"اختر اتجاه التسديد وسدد الكرة أمام حارس مرمى متحرك",border:"#15803d",bg:"linear-gradient(145deg,#f0fdf4,#bbf7d0)",color:"#166534"},
+  {id:"thief",icon:"🚓",title:"STOP THIEF — امسك اللص",info:"طارد اللص في الشوارع وتفادَ السيارات حتى تمسك به",border:"#1d4ed8",bg:"linear-gradient(145deg,#eff6ff,#bfdbfe)",color:"#1e40af"},
+  {id:"pyramids",icon:"🏺",title:"مغامرة الأهرامات 3D",info:"استكشف الممرات واجمع المفاتيح وافتح باب الكنز",border:"#b45309",bg:"linear-gradient(145deg,#fffbeb,#fcd34d)",color:"#78350f"},
+  {id:"underwater",icon:"🐠",title:"أعماق البحار 3D",info:"قد الغواصة واجمع اللآلئ وتجنب الصخور البحرية",border:"#0284c7",bg:"linear-gradient(145deg,#ecfeff,#a5f3fc)",color:"#155e75"},
+  {id:"space",icon:"🚀",title:"رائد الفضاء 3D",info:"اقفز بين النجوم وتجنب النيازك في الفضاء",border:"#6366f1",bg:"linear-gradient(145deg,#eef2ff,#c7d2fe)",color:"#312e81"},
+  {id:"jungle",icon:"🌴",title:"مغامرة الغابة 3D",info:"اركض واقفز فوق العوائق واجمع الحروف الذهبية",border:"#15803d",bg:"linear-gradient(145deg,#f0fdf4,#bbf7d0)",color:"#14532d"},
+  {id:"courier",icon:"📦",title:"ساعي البريد السريع 3D",info:"قد مركبة التوصيل واجمع الطرود وتفادَ العوائق",border:"#ca8a04",bg:"linear-gradient(145deg,#fefce8,#fde68a)",color:"#854d0e"},
+  {id:"castle",icon:"🏰",title:"حارس القلعة 3D",info:"أصب الهدف المتحرك بسهم واحد",border:"#7c3aed",bg:"linear-gradient(145deg,#f5f3ff,#ddd6fe)",color:"#5b21b6"},
+  {id:"maze",icon:"🧭",title:"متاهة الأبطال 3D",info:"اجمع المفاتيح الثلاثة وافتح بوابة الخروج",border:"#0f766e",bg:"linear-gradient(145deg,#ecfeff,#a5f3fc)",color:"#115e59"}
+ ];
+ extraModes.forEach(mode=>{
+  const card=dailyChallengeNode("button");card.type="button";
+  card.style.cssText="flex:1 1 230px;min-height:170px;border:3px solid "+mode.border+";border-radius:18px;padding:16px;background:"+mode.bg+";color:"+mode.color+";box-shadow:0 6px 18px rgba(15,23,42,.10);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;";
+  const icon=dailyChallengeNode("div",mode.icon);icon.style.cssText="font-size:52px;line-height:1.2;";
+  const heading=dailyChallengeNode("div",mode.title);heading.style.cssText="font-size:19px;font-weight:900;";
+  const info=dailyChallengeNode("div",mode.info);info.style.cssText="font-size:13px;line-height:1.6;text-align:center;";
+  card.append(icon,heading,info);card.onclick=()=>questionHunterStart(mode.id);choices.appendChild(card);
+ });
+ host.appendChild(choices);
+}
+window.questionHunterStart=async function(mode="tap"){
+ const state=window.__questionHunterState;if(!state)return;
+ state.mode=["tap","rocket","treasure","race","blocks","football","thief","pyramids","underwater","space","jungle","courier","castle","maze"].includes(mode)?mode:"tap";
+ const modeNames={tap:"ساحة التصويب ثلاثية الأبعاد",rocket:"قاعدة الصواريخ ثلاثية الأبعاد",treasure:"كنز المعرفة ثلاثي الأبعاد",race:"سباق الأبطال ثلاثي الأبعاد",blocks:"تحدي المكعبات ثلاثي الأبعاد",football:"ركلة الجزاء ثلاثية الأبعاد",thief:"مطاردة STOP THIEF",pyramids:"مغامرة الأهرامات ثلاثية الأبعاد",underwater:"أعماق البحار ثلاثية الأبعاد",space:"رائد الفضاء ثلاثي الأبعاد",jungle:"مغامرة الغابة ثلاثية الأبعاد",courier:"ساعي البريد السريع ثلاثي الأبعاد",castle:"حارس القلعة ثلاثي الأبعاد",maze:"متاهة الأبطال ثلاثية الأبعاد"};
+ questionHunterMessage("⏳ يتم تجهيز "+(modeNames[state.mode]||"اللعبة")+"...");
+ try{
+  const response=await firebase.app().functions("us-central1").httpsCallable("startQuestionHunterGame")(state.identity);
+  const data=response?.data||{};if(data.success!==true||!data.sessionId)throw Error("لم يؤكد الخادم بدء اللعبة.");
+  state.sessionId=data.sessionId;state.session=data;
+  if(data.completed||data.status==="completed"){questionHunterRenderCompleted(data);return;}
+  if(data.status==="awaiting_answer"){await questionHunterHitTarget(true);return;}
+  questionHunterRenderSelectedShooter(data);
+ }catch(error){questionHunterMessage(error.message||"تعذر بدء اللعبة.",true);}
+};
+function questionHunterRenderSelectedShooter(session){
+ const state=window.__questionHunterState;
+ if(["tap","rocket","treasure","race","blocks","football","thief","pyramids","underwater","space","jungle","courier","castle","maze"].includes(state?.mode))questionHunterRender3DGame(session,state.mode);
+ else questionHunterRenderShooter(session);
+}
+function questionHunterRender3DGame(session,mode){
+ questionHunterStopTargetMotion();
+ window.__questionHunter3DExit=()=>questionHunterRenderIntro(window.__questionHunterState.game,window.__questionHunterState.session);
+ const host=document.getElementById("questionHunterContent");host.replaceChildren();
+ const loading=dailyChallengeNode("div","⏳ جارٍ بناء العالم ثلاثي الأبعاد...");loading.style.cssText="padding:32px;text-align:center;font-weight:900;color:#075985;";host.appendChild(loading);
+ window.QuestionHunter3D.start({
+  mode,session,
+  onSuccess:()=>questionHunterHitTarget(false),
+  onMiss:()=>questionHunterRecordMiss(Number(session.questionIndex||0))
+ });
+}
+function questionHunterRenderArcadeMode(session,mode){
+ questionHunterStopTargetMotion();
+ const config={
+  treasure:{icon:"🧰",title:"كنز المعرفة",prompt:"التقط صندوق الكنز المتحرك!",accent:"#d97706",border:"#f59e0b",bg:"radial-gradient(circle at 50% 45%,#78350f,#1c1917 78%)",radius:43},
+  basketball:{icon:"🏀",title:"تحدي كرة السلة",prompt:"صوّب نحو السلة المتحركة!",accent:"#ea580c",border:"#fb923c",bg:"radial-gradient(circle at 50% 45%,#7c2d12,#1c1917 78%)",radius:46},
+  race:{icon:"🏁",title:"سباق الأبطال",prompt:"التقط علم النهاية لتكمل السباق!",accent:"#16a34a",border:"#4ade80",bg:"radial-gradient(circle at 50% 45%,#14532d,#052e16 78%)",radius:45},
+  blocks:{icon:"🟪",title:"تحدي المكعبات",prompt:"اضغط المكعب المضيء لتكمل البناء!",accent:"#7c3aed",border:"#c4b5fd",bg:"radial-gradient(circle at 50% 45%,#4c1d95,#1e1b4b 78%)",radius:44}
+ }[mode];
+ const host=document.getElementById("questionHunterContent");host.replaceChildren();
+ const total=Number(session.questionCount||5),current=Number(session.questionIndex||0);
+ const top=dailyChallengeNode("div",config.title+" — الجولة "+(current+1)+" من "+total+" | النقاط: "+Number(session.score||0)+" | محاولة واحدة");top.style.cssText="text-align:center;font-weight:900;font-size:18px;color:"+config.accent+";padding:11px;background:#fff;border-radius:12px;margin-bottom:12px;";host.appendChild(top);
+ const field=dailyChallengeNode("div");field.setAttribute("role","application");field.setAttribute("aria-label",config.title);
+ field.style.cssText="position:relative;overflow:hidden;height:clamp(290px,52vw,380px);border-radius:20px;background:"+config.bg+";border:3px solid "+config.border+";margin:10px 0;touch-action:pan-y;user-select:none;cursor:crosshair;";
+ const stars=dailyChallengeNode("div","✦     ·       ✧       ·     ✦");stars.style.cssText="position:absolute;top:12px;left:0;right:0;color:#fef3c7;font-size:20px;text-align:center;pointer-events:none;";field.appendChild(stars);
+ const target=dailyChallengeNode("div",config.icon);target.setAttribute("aria-hidden","true");target.style.cssText="position:absolute;left:50%;top:50%;width:88px;height:88px;display:flex;align-items:center;justify-content:center;font-size:58px;border-radius:22px;transform:translate(-50%,-50%);background:rgba(255,255,255,.16);border:3px solid "+config.border+";box-shadow:0 0 25px "+config.border+",0 0 48px rgba(255,255,255,.18);z-index:2;pointer-events:none;";field.appendChild(target);
+ const caption=dailyChallengeNode("div",config.prompt);caption.style.cssText="position:absolute;bottom:12px;left:8px;right:8px;color:#fff;text-align:center;font-weight:900;font-size:16px;text-shadow:0 2px 4px #000;pointer-events:none;z-index:3;";field.appendChild(caption);host.appendChild(field);
+ const status=dailyChallengeNode("div","👀 راقب الهدف المتحرك واضغط عليه في الوقت المناسب.");status.style.cssText="text-align:center;color:"+config.accent+";font-weight:900;margin:12px 0 6px;min-height:28px;";host.appendChild(status);
+ const note=dailyChallengeNode("div","⚠️ لديك محاولة واحدة في هذه الجولة. إذا أخطأت، يتم تجاوز سؤال الجولة.");note.style.cssText="text-align:center;color:#b45309;margin-top:6px;font-size:14px;font-weight:bold;line-height:1.8;";host.appendChild(note);
+ let locked=false,last=0;const width=()=>field.clientWidth,height=()=>field.clientHeight,pad=config.radius+8;
+ let x=Math.max(pad,width()/2),y=Math.max(pad+12,height()/2);
+ const speed=150+current*28;let vx=speed*(Math.random()>.5?1:-1),vy=speed*.68*(Math.random()>.5?1:-1);
+ function animate(now){
+  if(locked||!field.isConnected)return;
+  const dt=last?Math.min((now-last)/1000,.045):0;last=now;
+  const w=width(),h=height(),minX=pad,maxX=Math.max(pad,w-pad),minY=pad+10,maxY=Math.max(pad+10,h-pad-28);
+  x+=vx*dt;y+=vy*dt;
+  if(x<minX){x=minX;vx=Math.abs(vx);}if(x>maxX){x=maxX;vx=-Math.abs(vx);}
+  if(y<minY){y=minY;vy=Math.abs(vy);}if(y>maxY){y=maxY;vy=-Math.abs(vy);}
+  target.style.left=x+"px";target.style.top=y+"px";window.__qhunterAnimationFrame=requestAnimationFrame(animate);
+ }
+ window.__qhunterAnimationFrame=requestAnimationFrame(animate);
+ field.addEventListener("pointerdown",event=>{
+  if(locked||event.isPrimary===false||(event.pointerType==="mouse"&&event.button!==0))return;
+  const rect=field.getBoundingClientRect(),px=event.clientX-rect.left,py=event.clientY-rect.top;
+  locked=true;questionHunterStopTargetMotion();const hit=Math.hypot(px-x,py-y)<=config.radius;
+  const marker=dailyChallengeNode("div",hit?"✨":"✕");marker.style.cssText="position:absolute;left:"+px+"px;top:"+py+"px;transform:translate(-50%,-50%);font-size:40px;font-weight:900;color:"+(hit?"#fde047":"#fb7185")+";text-shadow:0 2px 8px #000;pointer-events:none;z-index:5;";field.appendChild(marker);
+  if(hit){target.style.transform="translate(-50%,-50%) scale(1.3) rotate(12deg)";status.textContent="🎉 أحسنت! نجحت في التحدي!";caption.textContent="💥 نجاح!";setTimeout(()=>questionHunterHitTarget(false),400);}
+  else{status.textContent="💨 لم تصب الهدف! ضاعت فرصة هذه الجولة.";status.style.color="#b91c1c";caption.textContent="❌ انتهت فرصة الجولة";setTimeout(()=>questionHunterRecordMiss(current),300);}
+ });
+}
+function questionHunterRenderShooter(session){
+ questionHunterStopTargetMotion();
+ const host=document.getElementById("questionHunterContent");host.replaceChildren();
+ const total=Number(session.questionCount||5),current=Number(session.questionIndex||0);
+ const top=dailyChallengeNode("div","الجولة "+(current+1)+" من "+total+"  |  النقاط: "+Number(session.score||0)+"  |  المتبقي: طلقة واحدة");top.style.cssText="text-align:center;font-weight:900;font-size:18px;color:#075985;padding:10px;background:white;border-radius:12px;margin-bottom:12px;";host.appendChild(top);
+ const field=dailyChallengeNode("div");field.setAttribute("role","application");field.setAttribute("aria-label","ساحة التصويب على هدف متحرك");
+ field.style.cssText="position:relative;overflow:hidden;height:clamp(270px,48vw,360px);border-radius:18px;background:radial-gradient(circle at 50% 45%,#1e3a8a,#0f172a 76%);border:3px solid #38bdf8;margin:10px 0;touch-action:pan-y;user-select:none;cursor:crosshair;";
+ const stars=dailyChallengeNode("div","✦        ·       ✧          ·       ✦");stars.style.cssText="position:absolute;top:13px;left:0;right:0;color:#bae6fd;font-size:20px;text-align:center;pointer-events:none;";field.appendChild(stars);
+ const target=dailyChallengeNode("div");target.setAttribute("aria-hidden","true");
+ target.style.cssText="position:absolute;left:50%;top:50%;width:78px;height:78px;margin:0;border-radius:50%;transform:translate(-50%,-50%);border:5px solid #fbbf24;background:radial-gradient(circle,#ef4444 0 13%,#fff 14% 29%,#ef4444 30% 47%,#fff 48% 66%,#dc2626 67%);box-shadow:0 0 24px #fbbf24,0 0 45px rgba(251,191,36,.45);pointer-events:none;z-index:2;transition:filter .12s,transform .16s;";
+ const bull=dailyChallengeNode("span","🎯");bull.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:31px;filter:drop-shadow(0 1px 2px #fff);";target.appendChild(bull);field.appendChild(target);
+ const caption=dailyChallengeNode("div","🎯 انقر فوق الهدف المتحرك لإصابته");caption.style.cssText="position:absolute;bottom:12px;left:8px;right:8px;color:#e0f2fe;text-align:center;font-weight:900;font-size:15px;text-shadow:0 1px 3px #020617;pointer-events:none;z-index:3;";field.appendChild(caption);
+ host.appendChild(field);
+ const status=dailyChallengeNode("div","👀 راقب حركة الهدف… لديك طلقة واحدة فقط!");status.style.cssText="text-align:center;color:#075985;font-weight:800;margin:12px 0 6px;min-height:28px;";host.appendChild(status);
+ const note=dailyChallengeNode("div","⚠️ أي نقرة خارج الدائرة تُضيّع سؤال هذه الجولة فورًا.");note.style.cssText="text-align:center;color:#b45309;margin-top:6px;font-size:14px;font-weight:bold;line-height:1.8;";host.appendChild(note);
+ let locked=false,last=0;
+ const width=()=>field.clientWidth,height=()=>field.clientHeight;
+ const radius=39,padding=radius+7;
+ let x=Math.max(padding,width()/2),y=Math.max(padding+16,height()/2);
+ const speedBase=165+current*34;
+ let vx=speedBase*(Math.random()>.5?1:-1),vy=speedBase*.72*(Math.random()>.5?1:-1);
+ function animate(now){
+  if(locked||!field.isConnected)return;
+  const dt=last?Math.min((now-last)/1000,.045):0;last=now;
+  const w=width(),h=height(),minX=padding,maxX=Math.max(padding,w-padding),minY=padding+12,maxY=Math.max(padding+12,h-padding-30);
+  x+=vx*dt;y+=vy*dt;
+  if(x<minX){x=minX;vx=Math.abs(vx);}
+  if(x>maxX){x=maxX;vx=-Math.abs(vx);}
+  if(y<minY){y=minY;vy=Math.abs(vy);}
+  if(y>maxY){y=maxY;vy=-Math.abs(vy);}
+  target.style.left=x+"px";target.style.top=y+"px";
+  window.__qhunterAnimationFrame=requestAnimationFrame(animate);
+ }
+ window.__qhunterAnimationFrame=requestAnimationFrame(animate);
+ field.addEventListener("pointerdown",event=>{
+  if(locked||event.isPrimary===false)return;
+  if(event.pointerType==="mouse"&&event.button!==0)return;
+  const rect=field.getBoundingClientRect(),px=event.clientX-rect.left,py=event.clientY-rect.top;
+  locked=true;questionHunterStopTargetMotion();
+  const distance=Math.hypot(px-x,py-y);
+  const marker=dailyChallengeNode("div",distance<=radius?"🎯":"✕");
+  marker.style.cssText="position:absolute;left:"+px+"px;top:"+py+"px;transform:translate(-50%,-50%);font-size:38px;font-weight:900;color:"+(distance<=radius?"#fde047":"#fb7185")+";text-shadow:0 2px 8px #000;pointer-events:none;z-index:5;";
+  field.appendChild(marker);
+  if(distance<=radius){
+   target.style.filter="brightness(1.7) drop-shadow(0 0 18px #facc15)";
+   target.style.transform="translate(-50%,-50%) scale(1.35) rotate(25deg)";
+   status.textContent="🎯 إصابة مباشرة! أحسنت التصويب…";
+   caption.textContent="💥 أصبت الهدف!";
+   setTimeout(()=>questionHunterHitTarget(false),420);
+  }else{
+   status.textContent="💨 أخطأت التصويب! ضاع سؤال هذه الجولة.";
+   status.style.color="#b91c1c";caption.textContent="❌ انتهت فرصة هذه الجولة";
+   setTimeout(()=>questionHunterRecordMiss(current),300);
+  }
+ });
+}
+
+function questionHunterRenderRocketShooter(session){
+ questionHunterStopTargetMotion();
+ const host=document.getElementById("questionHunterContent");host.replaceChildren();
+ const total=Number(session.questionCount||5),current=Number(session.questionIndex||0);
+ const top=dailyChallengeNode("div","الجولة "+(current+1)+" من "+total+"  |  النقاط: "+Number(session.score||0)+"  |  صاروخ واحد فقط");top.style.cssText="text-align:center;font-weight:900;font-size:18px;color:#991b1b;padding:10px;background:white;border-radius:12px;margin-bottom:12px;";host.appendChild(top);
+ const field=dailyChallengeNode("div");field.setAttribute("role","application");field.setAttribute("aria-label","ساحة إطلاق الصواريخ على الهدف المتحرك");
+ field.style.cssText="position:relative;overflow:hidden;height:clamp(330px,62vw,440px);border-radius:20px;background:radial-gradient(circle at 50% 35%,#1e3a8a,#0f172a 78%);border:3px solid #ef4444;margin:10px 0;touch-action:pan-y;user-select:none;";
+ const stars=dailyChallengeNode("div","✦     ·       ✧       ·     ✦");stars.style.cssText="position:absolute;top:12px;left:0;right:0;color:#bfdbfe;font-size:20px;text-align:center;pointer-events:none;";field.appendChild(stars);
+ const warning=dailyChallengeNode("div","🎯 الهدف يتحرك — أطلق عندما ترى فرصة مناسبة");warning.style.cssText="position:absolute;top:43px;left:8px;right:8px;text-align:center;color:#e0f2fe;font-weight:900;font-size:14px;pointer-events:none;z-index:3;";field.appendChild(warning);
+ const target=dailyChallengeNode("div");target.setAttribute("aria-hidden","true");
+ target.style.cssText="position:absolute;left:50%;top:30%;width:76px;height:76px;margin:0;border-radius:50%;transform:translate(-50%,-50%);border:5px solid #fbbf24;background:radial-gradient(circle,#ef4444 0 13%,#fff 14% 29%,#ef4444 30% 47%,#fff 48% 66%,#dc2626 67%);box-shadow:0 0 24px #fbbf24,0 0 42px rgba(251,191,36,.4);z-index:2;pointer-events:none;";
+ const targetIcon=dailyChallengeNode("span","🎯");targetIcon.style.cssText="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:29px;";target.appendChild(targetIcon);field.appendChild(target);
+ const platform=dailyChallengeNode("div");platform.style.cssText="position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:220px;height:72px;z-index:4;pointer-events:none;";
+ const foot=dailyChallengeNode("div");foot.style.cssText="position:absolute;left:0;right:0;bottom:0;height:29px;background:linear-gradient(180deg,#ef4444,#7f1d1d);border:2px solid #fecaca;border-radius:9px 9px 15px 15px;box-shadow:0 0 18px rgba(239,68,68,.4);";
+ const tower=dailyChallengeNode("div");tower.style.cssText="position:absolute;left:50%;bottom:20px;transform:translateX(-50%);width:58px;height:43px;background:linear-gradient(90deg,#7f1d1d,#ef4444 45%,#991b1b);border:2px solid #fecaca;border-radius:12px 12px 3px 3px;";
+ const tube=dailyChallengeNode("div");tube.style.cssText="position:absolute;left:50%;bottom:49px;transform:translateX(-50%);width:30px;height:36px;background:linear-gradient(90deg,#7f1f1f,#dc2626 48%,#7f1f1f);border:2px solid #fca5a5;border-bottom:0;border-radius:13px 13px 0 0;";
+ platform.append(foot,tower,tube);field.appendChild(platform);
+ const rocketLayer=dailyChallengeNode("div");rocketLayer.style.cssText="position:absolute;inset:0;pointer-events:none;z-index:6;";field.appendChild(rocketLayer);
+ const launch=dailyChallengeNode("button","🚀 أطلق الصاروخ");launch.type="button";launch.className="action-btn";launch.style.cssText="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);width:190px;height:48px;border:2px solid #fecaca;border-radius:12px;background:linear-gradient(180deg,#ef4444,#991b1b);color:white;font-size:17px;font-weight:900;box-shadow:0 5px 0 #7f1d1d,0 8px 16px rgba(0,0,0,.35);z-index:8;cursor:pointer;";
+ field.appendChild(launch);host.appendChild(field);
+ const status=dailyChallengeNode("div","🛰️ راقب حركة الهدف، ثم أطلق الصاروخ في الوقت المناسب.");status.style.cssText="text-align:center;color:#075985;font-weight:900;margin:12px 0 6px;min-height:28px;";host.appendChild(status);
+ const note=dailyChallengeNode("div","⚠️ لك صاروخ واحد فقط في هذه الجولة. إذا مرّ الصاروخ دون إصابة، يضيع السؤال.");note.style.cssText="text-align:center;color:#b91c1c;margin-top:6px;font-size:14px;font-weight:bold;line-height:1.8;";host.appendChild(note);
+ let x=Math.max(50,field.clientWidth*.22),y=Math.max(90,field.clientHeight*.29),vx=(Math.random()>.5?1:-1)*(180+current*24),vy=35,last=0,locked=false,fired=false,projectile=null;
+ const radius=38,pad=radius+8,width=()=>field.clientWidth,height=()=>field.clientHeight;
+ function makeRocket(){
+  const root=dailyChallengeNode("div");root.style.cssText="position:absolute;width:28px;height:62px;left:0;top:0;transform:translate(-50%,-50%);pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.55));";
+  const flame=dailyChallengeNode("div");flame.style.cssText="position:absolute;left:8px;bottom:0;width:12px;height:17px;background:linear-gradient(180deg,#fef08a,#f97316,#dc2626);clip-path:polygon(20% 0,80% 0,100% 60%,50% 100%,0 60%);";
+  const body=dailyChallengeNode("div");body.style.cssText="position:absolute;left:8px;top:17px;width:12px;height:35px;border:1px solid #fecaca;border-radius:5px;background:linear-gradient(90deg,#7f1d1d,#ef4444 38%,#dc2626 72%,#7f1d1d);";
+  const nose=dailyChallengeNode("div");nose.style.cssText="position:absolute;left:6px;top:4px;width:16px;height:18px;background:linear-gradient(90deg,#991b1b,#f87171 50%,#991b1b);clip-path:polygon(50% 0,100% 100%,0 100%);";
+  const band=dailyChallengeNode("div");band.style.cssText="position:absolute;left:8px;top:32px;width:12px;height:5px;background:#fff7ed;border-top:1px solid #fca5a5;border-bottom:1px solid #fca5a5;";
+  const finL=dailyChallengeNode("div");finL.style.cssText="position:absolute;left:1px;bottom:11px;width:10px;height:15px;background:#b91c1c;clip-path:polygon(100% 0,100% 100%,0 100%);";
+  const finR=dailyChallengeNode("div");finR.style.cssText="position:absolute;right:1px;bottom:11px;width:10px;height:15px;background:#b91c1c;clip-path:polygon(0 0,100% 100%,0 100%);";
+  root.append(flame,body,nose,band,finL,finR);rocketLayer.appendChild(root);return root;
+ }
+ function finishHit(){
+  if(locked)return;locked=true;questionHunterStopTargetMotion();launch.disabled=true;
+  status.textContent="💥 إصابة ناجحة! الصاروخ أصاب الهدف…";warning.textContent="🎯 تم تدمير الهدف!";
+  target.style.filter="brightness(1.8) drop-shadow(0 0 20px #facc15)";
+  const burst=dailyChallengeNode("div","💥");burst.style.cssText="position:absolute;left:"+x+"px;top:"+y+"px;transform:translate(-50%,-50%);font-size:62px;z-index:7;";field.appendChild(burst);
+  setTimeout(()=>questionHunterHitTarget(false),450);
+ }
+ function finishMiss(){
+  if(locked)return;locked=true;questionHunterStopTargetMotion();launch.disabled=true;
+  status.textContent="🚫 الصاروخ لم يصب الهدف! ضاع سؤال هذه الجولة.";warning.textContent="❌ انتهت فرصة الإطلاق";
+  setTimeout(()=>questionHunterRecordMiss(current),350);
+ }
+ function animate(now){
+  if(locked||!field.isConnected)return;
+  const dt=last?Math.min((now-last)/1000,.04):0;last=now;
+  const w=width(),h=height(),minX=pad,maxX=Math.max(pad,w-pad),minY=82,maxY=Math.max(85,h-145);
+  x+=vx*dt;y+=vy*dt;
+  if(x<minX){x=minX;vx=Math.abs(vx);}if(x>maxX){x=maxX;vx=-Math.abs(vx);}
+  if(y<minY){y=minY;vy=Math.abs(vy);}if(y>maxY){y=maxY;vy=-Math.abs(vy);}
+  target.style.left=x+"px";target.style.top=y+"px";
+  if(projectile){
+   projectile.x+=projectile.dx*projectile.speed*dt;projectile.y+=projectile.dy*projectile.speed*dt;
+   projectile.node.style.left=projectile.x+"px";projectile.node.style.top=projectile.y+"px";
+   if(Math.hypot(projectile.x-x,projectile.y-y)<=48){finishHit();return;}
+   if(projectile.x<-45||projectile.x>w+45||projectile.y<-65||projectile.y>h+65){finishMiss();return;}
+  }
+  window.__qhunterAnimationFrame=requestAnimationFrame(animate);
+ }
+ window.__qhunterAnimationFrame=requestAnimationFrame(animate);
+ launch.onclick=()=>{
+  if(fired||locked)return;
+  fired=true;launch.disabled=true;launch.textContent="🚀 الصاروخ في طريقه...";status.textContent="🚀 انطلق الصاروخ في مسار مستقيم!";
+  const launchX=width()/2,launchY=height()-83,dx=x-launchX,dy=y-launchY,distance=Math.hypot(dx,dy)||1,angle=Math.atan2(dx,-dy)*180/Math.PI;
+  const node=makeRocket();node.style.transform="translate(-50%,-50%) rotate("+angle+"deg)";node.style.left=launchX+"px";node.style.top=launchY+"px";
+  projectile={node,x:launchX,y:launchY,dx:dx/distance,dy:dy/distance,speed:870};
+ };
+}
+async function questionHunterRecordMiss(expectedQuestionIndex){
+ const state=window.__questionHunterState;if(!state?.sessionId)return;
+ questionHunterMessage("❌ لم تصب الهدف. جارٍ تسجيل ضياع سؤال هذه الجولة...");
+ try{
+  const response=await firebase.app().functions("us-central1").httpsCallable("hitQuestionHunterTarget")({...state.identity,sessionId:state.sessionId,missed:true,expectedQuestionIndex});
+  const data=response?.data||{};if(data.success!==true||data.missed!==true)throw Error("لم يؤكد الخادم تسجيل الطلقة الفائتة.");
+  state.session=data;
+  questionHunterRenderMissedRound(data);
+ }catch(error){
+  console.error("Question Hunter missed-shot registration failed:",error);
+  questionHunterMessage((error.message||"تعذر تسجيل الطلقة الفائتة.")+" افتح اللعبة مرة أخرى لاستعادة حالة الجولة.",true);
+  const retry=dailyChallengeNode("button","🔄 استعادة حالة اللعبة");retry.className="action-btn primary";retry.style.width="100%";retry.onclick=loadQuestionHunter;document.getElementById("questionHunterContent").appendChild(retry);
+ }
+}
+function questionHunterRenderMissedRound(result){
+ const host=document.getElementById("questionHunterContent");host.replaceChildren();
+ const title=dailyChallengeNode("h2","💨 ضاعت عليك الجولة!");title.style.cssText="text-align:center;color:#b91c1c;font-size:24px;";host.appendChild(title);
+ const text=dailyChallengeNode("p","لم تصب الهدف في طلقتك الوحيدة، لذلك تم تجاوز سؤال هذه الجولة ولن تحصل على نقاطه.");text.style.cssText="text-align:center;line-height:1.9;font-weight:bold;color:#7f1d1d;";host.appendChild(text);
+ const score=dailyChallengeNode("div","مجموع نقاطك: "+Number(result.score||0)+"  |  جولات فائتة: "+Number(result.missedShots||0));score.style.cssText="padding:14px;text-align:center;background:white;border-radius:12px;font-weight:900;font-size:18px;margin:12px 0;";host.appendChild(score);
+ const next=dailyChallengeNode("button",result.completed?"🏆 عرض النتيجة النهائية":"🎯 انتقل إلى الهدف التالي");next.className="action-btn primary";next.style.cssText="width:100%;background:linear-gradient(135deg,#0284c7,#0f766e)";next.onclick=()=>result.completed?questionHunterRenderCompleted(result):questionHunterRenderSelectedShooter(result);host.appendChild(next);
+}
+async function questionHunterHitTarget(resume){
+ const state=window.__questionHunterState;if(!state?.sessionId)return;
+ questionHunterMessage(resume?"⏳ جارٍ استعادة السؤال المفتوح...":"💥 إصابة مباشرة! جارٍ تجهيز السؤال...");
+ try{
+  const response=await firebase.app().functions("us-central1").httpsCallable("hitQuestionHunterTarget")({...state.identity,sessionId:state.sessionId});
+  const data=response?.data||{};if(data.success!==true||!data.question)throw Error("لم يظهر السؤال بعد إصابة الهدف.");
+  state.question=data.question;questionHunterRenderQuestion(data.question,data.questionNumber);
+ }catch(error){questionHunterMessage(error.message||"تعذر فتح السؤال.",true);}
+}
+function questionHunterRenderQuestion(question,number){
+ const host=document.getElementById("questionHunterContent");host.replaceChildren();
+ const banner=dailyChallengeNode("div","🎉 أصبت الهدف! ظهر السؤال رقم "+number);banner.style.cssText="padding:12px;background:#dcfce7;color:#166534;font-weight:900;text-align:center;border-radius:12px;margin-bottom:12px;";host.appendChild(banner);
+ const prompt=dailyChallengeNode("h3",question.prompt);prompt.style.cssText="font-size:21px;line-height:1.8;text-align:center;color:#1e3a8a;";host.appendChild(prompt);
+ const form=dailyChallengeNode("div");form.style.cssText="margin:12px 0;";
+ (question.options||[]).forEach(option=>{
+  const label=dailyChallengeNode("label");label.style.cssText="display:flex;align-items:center;gap:10px;padding:13px;margin:9px 0;background:#fff;border:2px solid #bae6fd;border-radius:12px;font-size:17px;cursor:pointer;";
+  const radio=document.createElement("input");radio.type="radio";radio.name="qhunterAnswer";radio.value=option.id;radio.style.cssText="width:21px;height:21px;flex:0 0 21px;accent-color:#0284c7;";
+  const text=dailyChallengeNode("span",option.text);text.style.flex="1";label.append(radio,text);form.appendChild(label);
+ });host.appendChild(form);
+ const send=dailyChallengeNode("button","✅ تحقق من الإجابة");send.className="action-btn success";send.style.cssText="width:100%;";send.onclick=questionHunterSubmitAnswer;host.appendChild(send);
+}
+window.questionHunterSubmitAnswer=async function(){
+ const state=window.__questionHunterState;if(!state?.question)return;
+ const selected=document.querySelector('input[name="qhunterAnswer"]:checked');if(!selected){alert("اختر إجابة أولاً.");return;}
+ const btn=document.querySelector("#questionHunterContent button");if(btn){btn.disabled=true;btn.textContent="⏳ جارٍ تصحيح الإجابة...";}
+ try{
+  const response=await firebase.app().functions("us-central1").httpsCallable("submitQuestionHunterAnswer")({...state.identity,sessionId:state.sessionId,questionId:state.question.id,selectedOptionId:selected.value});
+  const data=response?.data||{};if(data.success!==true)throw Error("لم يؤكد الخادم تصحيح الإجابة.");
+  state.session=data;state.question=null;questionHunterRenderFeedback(data);
+ }catch(error){questionHunterMessage(error.message||"تعذر إرسال الإجابة.",true);}
+};
+function questionHunterRenderFeedback(result){
+ const host=document.getElementById("questionHunterContent");host.replaceChildren();
+ const correct=result.correct===true;const title=dailyChallengeNode("h2",correct?"🎉 إجابة صحيحة! أحسنت":"💪 حاول مرة أخرى في الجولة القادمة");title.style.cssText="text-align:center;color:"+(correct?"#15803d":"#b45309")+";font-size:24px;";host.appendChild(title);
+ const score=dailyChallengeNode("div",(correct?"حصلت على "+Number(result.pointsAwarded||0)+" نقاط!":"هذه المرة لم تحصل على نقاط.")+"  |  مجموعك: "+Number(result.score||0));score.style.cssText="padding:14px;text-align:center;background:white;border-radius:12px;font-weight:900;font-size:18px;margin:12px 0;";host.appendChild(score);
+ const progress=dailyChallengeNode("div","الإجابات الصحيحة: "+Number(result.correctAnswers||0)+" من "+Number(result.questionCount||5));progress.style.cssText="text-align:center;color:#475569;margin:10px 0;";host.appendChild(progress);
+ const next=dailyChallengeNode("button",result.completed?"🏆 عرض النتيجة النهائية":"🎯 إلى الهدف التالي");next.className="action-btn primary";next.style.cssText="width:100%;background:linear-gradient(135deg,#0284c7,#0f766e)";next.onclick=()=>result.completed?questionHunterRenderCompleted(result):questionHunterRenderSelectedShooter(result);host.appendChild(next);
+}
+function questionHunterRenderCompleted(result){
+ const host=document.getElementById("questionHunterContent");host.replaceChildren();
+ const title=dailyChallengeNode("h2","🏆 انتهت لعبة صائد الأسئلة!");title.style.cssText="text-align:center;color:#0369a1;font-size:24px;";host.appendChild(title);
+ const score=dailyChallengeNode("div","نتيجتك: "+Number(result.score||0)+" points");score.style.cssText="font-size:24px;font-weight:900;color:#15803d;background:#fff;padding:22px;border-radius:16px;text-align:center;margin:14px 0;";host.appendChild(score);
+ const detail=dailyChallengeNode("p","الإجابات الصحيحة: "+Number(result.correctAnswers||0)+" من "+Number(result.questionCount||5)+" | الجولات الفائتة: "+Number(result.missedShots||0)+". تمت إضافة النقاط المستحقة إلى رصيدك في نظام POINTS.");detail.style.cssText="text-align:center;line-height:1.9;";host.appendChild(detail);
+ const close=dailyChallengeNode("button","العودة إلى بوابة الطالب");close.className="action-btn primary";close.style.width="100%";close.onclick=()=>closeQuestionHunter();host.appendChild(close);
+}
+
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Student portal offline shell registration:', error));
+  });
+}
+
+
+ // ==================== Golden Question student experience ====================
+ window.__goldenQuestionTimer=null;window.__goldenQuestionCurrent=null;
+ function goldenQuestionClearTimer(){if(window.__goldenQuestionTimer){clearInterval(window.__goldenQuestionTimer);window.__goldenQuestionTimer=null;}}
+ window.openGoldenQuestion=async function(){if(studentActivitiesHolidayGuard()) return;const panel=document.getElementById("goldenQuestionPanel");panel.style.display="block";panel.scrollIntoView({behavior:"smooth",block:"start"});await loadGoldenQuestion();};
+ window.closeGoldenQuestion=function(){goldenQuestionClearTimer();document.getElementById("goldenQuestionPanel").style.display="none";};
+ async function loadGoldenQuestion(){
+  if(studentActivitiesHolidayGuard()) return;
+  goldenQuestionClearTimer();const host=document.getElementById("goldenQuestionContent");host.textContent="⏳ جارٍ تحميل السؤال الذهبي...";
+  try{const identity=await dailyChallengeIdentity();const r=await firebase.app().functions("us-central1").httpsCallable("getGoldenQuestion")(identity);const d=r.data||{};
+   if(!d.found){goldenQuestionMessage(d.message||"لا يوجد سؤال ذهبي منشور لفصلك اليوم.");return;}
+   window.__goldenQuestionCurrent=d;
+   if(["pending_review","approved","rejected"].includes(d.attemptState)){goldenQuestionMessage(d.attemptState==="pending_review"?"✅ وصلت إجابتك إلى المعلم، وهي بانتظار المراجعة.":d.attemptState==="approved"?"🏆 تم اعتماد إجابتك وإضافة "+Number(d.attemptResult?.awardedPoints||0)+" points إلى رصيدك.":"تمت مراجعة إجابتك ولم تُعتمد هذه المرة.");return;}
+   if(d.attemptState==="expired"){goldenQuestionMessage("انتهى وقت محاولتك.");return;}
+   if(d.state==="upcoming"){goldenQuestionMessage("⏰ يفتح السؤال الذهبي في "+new Date(d.question.openAtMillis).toLocaleTimeString("ar-QA",{hour:"2-digit",minute:"2-digit"})+" بتوقيت قطر.");return;}
+   if(d.state==="closed"){goldenQuestionMessage("انتهى وقت السؤال الذهبي لهذا اليوم.");return;}
+   goldenQuestionIntro(d);
+  }catch(e){goldenQuestionMessage(e.message||"تعذر تحميل السؤال الذهبي.");}
+ }
+ function goldenQuestionMessage(text){goldenQuestionClearTimer();const host=document.getElementById("goldenQuestionContent");host.replaceChildren();const box=dailyChallengeNode("div",text);box.style.cssText="padding:15px;background:#fff;border-radius:12px;text-align:center;font-weight:bold;line-height:1.9;color:#854d0e";host.appendChild(box);}
+ function goldenQuestionIntro(d){const host=document.getElementById("goldenQuestionContent"),q=d.question||{};host.replaceChildren();
+  const info=dailyChallengeNode("div","🏆 يمكنك الحصول على "+Number(q.rewardPoints)+" points بعد مراجعة المعلم. أمامك "+Number(q.durationSeconds)+" ثانية للإجابة.");info.style.cssText="padding:13px;background:#fff7d6;border-radius:12px;text-align:center;font-weight:bold;color:#854d0e";host.appendChild(info);
+  const btn=dailyChallengeNode("button","🚀 ابدأ السؤال الذهبي");btn.className="action-btn";btn.style.cssText="width:100%;margin-top:12px;background:linear-gradient(135deg,#b8860b,#facc15);color:#422006";btn.onclick=startGoldenQuestion;host.appendChild(btn);
+ }
+ async function startGoldenQuestion(){
+  if(studentActivitiesHolidayGuard()) return;try{const identity=window.__dailyChallengeIdentity||await dailyChallengeIdentity();const r=await firebase.app().functions("us-central1").httpsCallable("startGoldenQuestionAttempt")(identity);const d=r.data||{};
+  if(d.alreadySubmitted){goldenQuestionMessage(d.status==="pending_review"?"إجابتك بانتظار مراجعة المعلم.":d.status==="approved"?"تم اعتماد إجابتك وحصلت على "+Number(d.awardedPoints)+" points.":"تمت مراجعة إجابتك.");return;}
+  if(d.success!==true||!d.question)throw new Error("لم يؤكد الخادم بدء السؤال.");goldenQuestionRender(d.question,d.expiresAtMillis);
+ }catch(e){goldenQuestionMessage(e.message||"تعذر بدء السؤال.");}}
+ function goldenQuestionRender(q,expiresAt){goldenQuestionClearTimer();const host=document.getElementById("goldenQuestionContent");host.replaceChildren();
+  const title=dailyChallengeNode("h3","👑 "+q.title);title.style.cssText="color:#a16207;text-align:center";host.appendChild(title);
+  const timer=dailyChallengeNode("div","");timer.id="goldenQuestionTimer";timer.style.cssText="padding:11px;text-align:center;background:#854d0e;color:#fff;border-radius:12px;font-size:21px;font-weight:bold";host.appendChild(timer);
+  const prompt=dailyChallengeNode("p",q.question);prompt.style.cssText="font-size:19px;font-weight:bold;line-height:1.9";host.appendChild(prompt);
+  let answerInput=null;
+  if(q.type==="mcq"){(q.options||[]).forEach(o=>{const label=dailyChallengeNode("label");label.style.cssText="display:flex;gap:10px;align-items:center;padding:12px;margin:8px 0;background:#fff;border:1px solid #eab308;border-radius:12px";const radio=document.createElement("input");radio.type="radio";radio.name="goldenAnswer";radio.value=o.id;label.append(radio,dailyChallengeNode("span",o.text));host.appendChild(label);});}
+  else{const sentence=dailyChallengeNode("div",q.verbSentence);sentence.style.cssText="padding:13px;background:#fff7d6;border-radius:10px;font-size:20px;font-weight:bold;text-align:center";host.appendChild(sentence);answerInput=dailyChallengeNode("input");answerInput.id="goldenAnswerText";answerInput.placeholder="Write the corrected verb";answerInput.dir="ltr";answerInput.style.cssText="width:100%;padding:12px;border:1px solid #d4a017;border-radius:10px;margin-top:10px";host.appendChild(answerInput);}
+  const reason=dailyChallengeNode("textarea");reason.id="goldenExplanation";reason.placeholder="Explain in English why you chose this answer.";reason.dir="ltr";reason.lang="en";reason.maxLength=1000;reason.rows=4;reason.style.cssText="width:100%;padding:12px;border:1px solid #d4a017;border-radius:10px;margin-top:14px;direction:ltr;text-align:left";host.appendChild(dailyChallengeNode("label","Your explanation (English only):"));host.appendChild(reason);
+  const send=dailyChallengeNode("button","إرسال الإجابة للمراجعة");send.id="goldenQuestionSubmit";send.className="action-btn";send.style.cssText="width:100%;margin-top:12px;background:#a16207;color:white";send.onclick=submitGoldenQuestion;host.appendChild(send);
+  const tick=()=>{const n=Math.max(0,Math.ceil((Number(expiresAt)-Date.now())/1000)),el=document.getElementById("goldenQuestionTimer");if(el)el.textContent="⏳ "+Math.floor(n/60)+":"+String(n%60).padStart(2,"0");if(n<=0){goldenQuestionClearTimer();const b=document.getElementById("goldenQuestionSubmit");if(b){b.disabled=true;b.textContent="انتهى الوقت";}}};tick();window.__goldenQuestionTimer=setInterval(tick,1000);
+ }
+ async function submitGoldenQuestion(){const q=window.__goldenQuestionCurrent?.question||{};let answer="";
+  if(q.type==="mcq"){answer=document.querySelector('input[name="goldenAnswer"]:checked')?.value||"";if(!answer){alert("اختر إجابة أولاً.");return;}}
+  else{answer=String(document.getElementById("goldenAnswerText")?.value||"").trim();if(!answer){alert("اكتب الفعل بعد تصحيحه.");return;}}
+  const explanation=String(document.getElementById("goldenExplanation")?.value||"").trim();if(!explanation){alert("اكتب سبب اختيارك باللغة الإنجليزية.");return;}
+  if(/[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]/.test(explanation)){alert("يجب كتابة التفسير باللغة الإنجليزية فقط.");return;}
+  const btn=document.getElementById("goldenQuestionSubmit");btn.disabled=true;goldenQuestionClearTimer();
+  try{const identity=window.__dailyChallengeIdentity||await dailyChallengeIdentity();const r=await firebase.app().functions("us-central1").httpsCallable("submitGoldenQuestionAttempt")({...identity,answerType:q.type,answer,explanation});if(r.data?.success!==true)throw new Error("لم يؤكد الخادم استلام الإجابة.");goldenQuestionMessage("✅ تم إرسال إجابتك وتفسيرك باللغة الإنجليزية إلى المعلم. ستُضاف النقاط بعد المراجعة.");}
+  catch(e){btn.disabled=false;goldenQuestionMessage(e.message||"تعذر إرسال الإجابة.");}
+ }
+ 
+
+async function showPublicHomeworkCertificates(){
+ const box=document.getElementById("publicHomeworkCertificates");
+ box.style.display="block";box.innerHTML="<div style='text-align:center;padding:14px'>⏳ جارٍ تحميل قائمة الطلاب المكرمين...</div>";
+ try{
+  const call=firebase.app().functions("us-central1").httpsCallable("getPublicHomeworkCertificateHonors");
+  const worksheetId=String(new URLSearchParams(window.location.search).get("id")||"").trim();
+  if(!worksheetId)throw new Error("افتح رابط ورقة العمل المرسل من المعلم أولاً.");
+  const response=await call({worksheetId}),data=response.data||{};
+  if(data.success!==true)throw new Error("لم يؤكد الخادم تحميل القائمة.");
+  const rows=Array.isArray(data.honors)?data.honors:[];
+  if(!rows.length){box.innerHTML="<h3 style='color:#6d28d9'>🎖️ شهادات تقدير الواجبات المنزلية</h3><p>لم يصل أي طالب إلى حدود التكريم حتى الآن. نتمنى للجميع التوفيق!</p>";return;}
+  box.innerHTML="<h3 style='color:#6d28d9;margin-top:0'>🎖️ الطلاب الذين حققوا مستويات التكريم</h3><p>هذه القائمة عامة للاطلاع، أما إصدار الشهادة فيتطلب بيانات الطالب ورقمه السري.</p>"+rows.map(st=>"<div class='homework-honor-row'><b>"+safeStudentResult(st.studentName)+"</b> — "+safeStudentResult(st.studentClass)+"<br><b style='color:#7c3aed'>"+Number(st.homeworkPoints||0).toLocaleString("ar-QA")+" نقطة واجبات</b><div style='margin-top:5px'>"+(st.certificates||[]).map(t=>"<span style='display:inline-block;margin:3px;padding:4px 8px;border-radius:15px;background:#fef3c7;color:#92400e;font-weight:bold'>🏅 "+safeStudentResult(t.title)+"</span>").join("")+"</div></div>").join("")+
+  "<button type='button' class='action-btn primary' onclick='issueMyHomeworkCertificates()' style='width:100%;margin-top:12px'>🔐 إصدار شهاداتي الخاصة</button><div style='font-size:13px;color:#475569;margin-top:8px'>أدخل الصف والاسم والرقم السري في بيانات الطالب أعلاه أولًا.</div>";
+ }catch(e){box.innerHTML="<b style='color:#b91c1c'>تعذر تحميل القائمة: "+safeStudentResult(e.message||e)+"</b>";}
+}
+async function issueMyHomeworkCertificates(){
+ const cls=document.getElementById("stClass")?.value||"",name=document.getElementById("stName")?.value||"",pin=(document.getElementById("stPin")?.value||"").trim();
+ const box=document.getElementById("issuedHomeworkCertificates");box.style.display="block";box.innerHTML="<div style='padding:12px'>⏳ جارٍ التحقق من بياناتك وإصدار الشهادات...</div>";
+ if(!cls||!name||!/^\d{4}$/.test(pin)){box.innerHTML="<b style='color:#b91c1c'>اختر الصف والاسم وأدخل الرقم السري الصحيح المكوّن من أربعة أرقام.</b>";return;}
+ try{
+  const schoolId=String((window.currentStudentWorksheet&&window.currentStudentWorksheet.schoolId)||window.currentStudentIdentity?.schoolId||"global");
+  const studentKey=await homeworkSha256(schoolId+"|"+cls+"|"+homeworkNormalizeName(name));
+  const pinHash=await homeworkSha256(studentKey+"|"+pin);
+  const call=firebase.app().functions("us-central1").httpsCallable("issueHomeworkCertificates");
+  const response=await call({schoolId,studentKey,pinHash,studentName:name,studentClass:cls}),data=response.data||{};
+  if(data.success!==true)throw new Error("لم يؤكد الخادم إصدار الشهادات.");
+  if(!Array.isArray(data.certificates)||!data.certificates.length){box.innerHTML="<div class='homework-honor-row'><b>لم تصل بعد إلى الحد الأدنى للحصول على شهادة.</b><br>نقاط واجباتك الحالية: "+Number(data.homeworkPoints||0).toLocaleString("ar-QA")+" نقطة.</div>";return;}
+  window.__issuedHomeworkCertificates=data.certificates;
+  box.innerHTML="<div class='homework-honor-row'><h3 style='color:#166534;margin-top:0'>🎉 تم إصدار شهاداتك بنجاح</h3><p>عدد الواجبات المعتمدة: <b>"+Number(data.assignments||0)+"</b> — نقاط الواجبات: <b>"+Number(data.homeworkPoints||0).toLocaleString("ar-QA")+"</b></p><p>يمكنك طباعة الشهادات أو حفظها بصيغة PDF، ثم إحضارها للمعلم للتوقيع والختم الشخصي.</p><button class='action-btn success' type='button' onclick='showHomeworkCertificates()' style='width:100%'>🎓 عرض الشهادة وحفظها أو مشاركتها</button></div>";
+ }catch(e){box.innerHTML="<b style='color:#b91c1c'>تعذر إصدار الشهادات: "+safeStudentResult(e.message||e)+"</b>";}
+}
+async function showHomeworkCertificates(){
+ const list=Array.isArray(window.__issuedHomeworkCertificates)?window.__issuedHomeworkCertificates:[];
+ if(!list.length)return;
+ const previewWindow=window.open("","_blank");
+ if(!previewWindow){alert("لم يسمح المتصفح بفتح معاينة الشهادة. اسمح بفتح النوافذ لهذا الموقع ثم أعد المحاولة.");return;}
+ let area=document.getElementById("homeworkCertificatePrintArea");
+ if(!area){area=document.createElement("div");area.id="homeworkCertificatePrintArea";document.body.appendChild(area);}
+ const name=document.getElementById("stName")?.value||window.currentStudentIdentity?.studentName||"";
+ const cls=document.getElementById("stClass")?.value||window.currentStudentIdentity?.studentClass||"";
+ area.innerHTML=list.map(c=>{const code=String(c.verificationCode||"").trim();const qr="https://api.qrserver.com/v1/create-qr-code/?format=png&size=420x420&margin=2&ecc=H&data="+encodeURIComponent(code);return "<article class='homework-certificate' dir='rtl'><div class='hc-header'><div class='hc-url-top'>https://student.abuhazem.com</div><div class='hc-title-panel'><div class='hc-main-brand'>موقع بوينت التعليمي (POINTS)</div><div class='hc-sub-brand'>منصة النقاط والتحفيز التعليمي</div></div></div><div class='hc-english'><span><i class='hc-badge-icon'>🔤</i><b>ABC</b></span><span><i class='hc-badge-icon'>📚</i><b>BOOKS</b></span><span><i class='hc-badge-icon'>🏫</i><b>SCHOOL</b></span><span><i class='hc-badge-icon'>📝</i><b>ENGLISH</b></span><span><i class='hc-badge-icon'>⭐</i><b>POINTS</b></span><span><i class='hc-badge-icon'>⭐</i><b>POINTS</b></span></div><div class='hc-school'>"+safeStudentResult(c.schoolName)+"</div><div class='hc-title'>🏆 شهادة تقدير 🏆</div><div style='font-size:19px;color:#475569;font-weight:bold'>تُمنح هذه الشهادة بكل فخر إلى الطالب</div><div class='hc-name'>"+safeStudentResult(name)+"</div><div style='font-size:18px;font-weight:bold'>الصف: "+safeStudentResult(cls)+"</div><div class='hc-tier'>"+safeStudentResult(c.tierTitle)+"</div><div class='hc-text'>"+safeStudentResult(c.message)+"</div><div class='hc-stats'><div class='hc-stat'>⭐ نقاط الواجبات: "+Number(c.homeworkPoints||0).toLocaleString("ar-QA")+"</div><div class='hc-stat'>📚 عدد الواجبات المعتمدة: "+Number(c.homeworkAssignments||0).toLocaleString("ar-QA")+"</div></div><div class='hc-date'>تاريخ الإصدار: "+safeStudentResult(c.issuedAtText)+"</div><div class='hc-qr-wrap'><img class='hc-qr' src='"+qr+"' alt='QR'><div class='hc-qr-caption' style='font-size:15px;max-width:55mm;color:#0f172a'>كود التحقق لهذه الشهادة<br><strong style='font-size:20px;letter-spacing:2px;direction:ltr;display:inline-block;margin-top:3mm;color:#1d4ed8'>"+safeStudentResult(code)+"</strong></div></div><div class='hc-footer' style='margin-top:2mm'><div class='hc-sign'>توقيع المعلم وختمه الشخصي<br>"+safeStudentResult(c.teacherName||"معلم المادة")+(c.teacherSignatureUrl?"<img class='hc-signature-image' src='"+safeStudentResult(c.teacherSignatureUrl)+"' alt='توقيع المعلم'>":"")+"</div><div class='hc-sign'>إدارة المدرسة<br>"+safeStudentResult(c.schoolName)+"</div></div><div style='margin-top:1mm;color:#b45309;font-weight:1000;font-size:16px'>✨ بالعلم والاجتهاد نرتقي ✨</div><div class='hc-issued-panel'>صدرت إلكترونياً من موقع بوينت التعليمي (POINTS) — منصة النقاط والتحفيز التعليمي</div></article>";}).join("");
+ const styleMarkup=Array.from(document.querySelectorAll("style")).map(el=>el.outerHTML).join("\\n");
+ previewWindow.document.open();
+ previewWindow.document.write("<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>معاينة شهادة الطالب - POINTS</title>"+styleMarkup+"<style>html,body{margin:0!important;background:#eef2f7!important}body{padding:12px!important}.preview-tools{position:sticky;top:0;z-index:99;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px;background:#eef2f7}.preview-tools button{border:0;border-radius:12px;padding:12px 18px;background:#1d4ed8;color:white;font-weight:900;font-size:16px}.preview-viewport{width:100%;overflow:auto;background:#fff;padding:8px;box-sizing:border-box}.preview-stage{width:297mm;transform-origin:top left}#homeworkCertificatePrintArea{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:297mm!important;background:#fff!important}#homeworkCertificatePrintArea .homework-certificate{display:flex!important;visibility:visible!important;opacity:1!important;box-sizing:border-box!important;width:297mm!important;height:auto!important;min-height:210mm!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important;justify-content:flex-start!important;gap:2mm!important;padding:5mm 9mm 8mm!important;margin:0!important;background-color:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.preview-note{font-size:13px;text-align:center;color:#334155;padding:4px}@media print{.preview-tools,.preview-note{display:none!important}html,body{padding:0!important;background:#fff!important}.preview-viewport{overflow:visible!important;padding:0!important}.preview-stage{transform:none!important}}</style></head><body><div class='preview-tools'><button type='button' onclick='window.print()'>📤 مشاركة / حفظ PDF</button><button type='button' onclick='window.print()'>🖨️ طباعة</button><button type='button' onclick='window.close()'>✕ إغلاق</button></div><div class='preview-note'>للمشاركة على الهاتف: اختر «مشاركة» من شاشة الطباعة ثم WhatsApp</div><div class='preview-viewport'><div class='preview-stage'><div id='homeworkCertificatePrintArea'>"+area.innerHTML+"</div></div></div><script>(function(){const stage=document.querySelector('.preview-stage'),view=document.querySelector('.preview-viewport'),card=stage.querySelector('.homework-certificate');function fit(){if(!card)return;const w=card.offsetWidth||1122,h=card.getBoundingClientRect().height||card.scrollHeight||794;const scale=Math.min(1,(view.clientWidth-16)/w);stage.style.transform='scale('+scale+')';view.style.height=(h*scale+20)+'px';}function waitImages(){return Promise.all(Array.from(card.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,10000);})));}Promise.all([waitImages(),document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()]).then(()=>{fit();setTimeout(fit,300);});window.addEventListener('resize',fit);})();<\\/script>
+<style id="pointsStudentLanguageStyles">
+#pointsLanguageToggle{position:fixed;top:12px;left:12px;z-index:1000000;border:0;border-radius:999px;padding:10px 16px;background:linear-gradient(135deg,#1e3a8a,#6d28d9);color:#fff;font-weight:900;font-size:14px;box-shadow:0 5px 16px #1e3a8a44;cursor:pointer}
+html[dir="ltr"] body{text-align:left}
+html[dir="ltr"] #studentPortal{text-align:left}
+html[dir="ltr"] #studentPortal .section,#studentPortal [data-language-neutral="true"]{text-align:inherit}
+html[dir="ltr"] #myHomeworkResults,html[dir="ltr"] #studentHomeworkHonorBoard,html[dir="ltr"] #dailyChallengeContent,html[dir="ltr"] #questionHunterContent{ text-align:left!important;direction:ltr!important}
+@media(max-width:600px){#pointsLanguageToggle{top:8px;left:8px;padding:9px 13px;font-size:13px}.header{padding-top:54px}}
+</style>
+<script id="pointsStudentLanguageEngine">
+(function(){
+'use strict';
+const KEY='points_student_language';
+const translations={
+'بوابة الطالب':'Student Portal','بيانات الطالب':'Student Information','Select your class:':'Select your class:',
+'افتح رابط ورقة العمل من المعلم لتحميل صفك':'Open the worksheet link from your teacher to load your class',
+'اسمك:':'Your Name:','-- Select a class first --':'-- Select a class first --',
+'الرقم السري الخاص بك (4 أرقام):':'Your PIN (4 digits):','أدخل الرقم السري المخصص لك':'Enter your assigned PIN',
+'جاري تحميل الورقة...':'Loading worksheet...','تعذر التحميل':'Loading failed',
+'عرض نقاط واجباتي':'View My Homework Points','🏅 View My Homework Points':'🏅 View My Homework Points',
+'🏆 Homework Points Honor Board':'🏆 Homework Points Honor Board','👑 Golden Question':'👑 Golden Question',
+'🔥 Daily Challenge — Earn More Points':'🔥 Daily Challenge — Earn More Points','🎮 العب واكسب':'🎮 Play and Earn',
+'🎖️ شهادات تقدير الواجبات المنزلية':'🎖️ Homework Achievement Certificates',
+'تحدي اليوم':'Daily Challenge','صائد الأسئلة':'Question Hunter','Close':'Close','إغلاق ✕':'Close ✕',
+'إغلاق':'Close','إرسال الإجابات':'Submit Answers','✅ Submit Answers':'✅ Submit Answers',
+'⏳ الوقت المتبقي:':'⏳ Time Remaining:','تقرير نتيجة الملزمة الإثرائية':'Enrichment Worksheet Results',
+'أحسنت! لقد أنهيت حل الملزمة بنجاح':'Well done! You have successfully completed the worksheet',
+'نتيجتك النهائية':'Your Final Result','اسم الطالب':'Student Name','الصف والشعبة':'Class',
+'تاريخ التسليم':'Submission Date','درجتك النهائية':'Your Final Score','جارٍ تحميل النتيجة...':'Loading your result...',
+'يرجى الانتظار':'Please wait','⏳ جارٍ التحقق من تسجيل النقاط في رصيدك...':'⏳ Checking that your points have been added...',
+'استمر في الاجتهاد والمثابرة، ونتمنى لك مزيدًا من التفوق والنجاح 🌟':'Keep working hard! We wish you continued progress and success 🌟',
+'العودة إلى بوابة الطالب':'Back to Student Portal','Click “Load Challenge” to see today\'s question.':'Click “Load Challenge” to see today\'s question.',
+'اختر الصف والاسم وأدخل الرقم السري الصحيح المكوّن من أربعة أرقام.':'Select your class and name, then enter your correct four-digit PIN.',
+'لم تصل بعد إلى الحد الأدنى للحصول على شهادة.':'You have not yet reached the minimum points required for a certificate.',
+'نقاط واجباتك الحالية:':'Your current homework points:','نقطة.':'points.',
+'🎉 تم إصدار شهاداتك بنجاح':'🎉 Your certificates have been issued successfully',
+'عدد الواجبات المعتمدة:':'Approved assignments:','نقاط الواجبات:':'Homework points:',
+'يمكنك طباعة الشهادات أو حفظها بصيغة PDF، ثم إحضارها للمعلم للتوقيع والختم الشخصي.':'You can print or save your certificates as PDF, then bring them to your teacher for a signature and personal stamp.',
+'🎓 عرض الشهادة وحفظها أو مشاركتها':'🎓 View, Save or Share Certificate',
+'لم يؤكد الخادم إصدار الشهادات.':'The server did not confirm certificate issuance.',
+'تعذر إصدار الشهادات:':'Could not issue certificates:',
+'توقيع المعلم وختمه الشخصي':'Teacher Signature and Personal Stamp','إدارة المدرسة':'School Administration',
+'تاريخ الإصدار:':'Issue Date:','كود التحقق لهذه الشهادة':'Certificate Verification Code',
+'تُمنح هذه الشهادة بكل فخر إلى الطالب':'This certificate is proudly awarded to',
+'الصف:':'Class:','⭐ نقاط الواجبات:':'⭐ Homework Points:','📚 عدد الواجبات المعتمدة:':'📚 Approved Assignments:',
+'صدرت إلكترونياً من موقع بوينت التعليمي (POINTS) — منصة النقاط والتحفيز التعليمي':'Issued electronically by POINTS Educational Platform',
+'✨ بالعلم والاجتهاد نرتقي ✨':'✨ Through knowledge and hard work, we rise ✨',
+'معلم المادة':'Subject Teacher','شهادة تقدير':'Certificate of Achievement',
+'معاينة شهادة الطالب - POINTS':'Student Certificate Preview - POINTS',
+'شهادات الطالب - POINTS':'Student Certificates - POINTS',
+'📤 مشاركة / حفظ PDF':'📤 Share / Save PDF','🖨️ طباعة':'🖨️ Print','✕ إغلاق':'✕ Close',
+'للمشاركة على الهاتف: اختر «مشاركة» من شاشة الطباعة ثم WhatsApp':'To share on mobile: choose Share from the print screen, then WhatsApp',
+'تعذر تحميل مكتبة تجهيز الشهادة':'Could not load certificate library',
+'تعذر تحميل مكتبة تجهيز الشهادة. تحقق من اتصال الإنترنت ثم أعد المحاولة.':'Could not load the certificate library. Check your internet connection and try again.',
+'لم تكتمل تهيئة مكتبة PDF.':'The PDF library could not be initialized.',
+'تعذر تجهيز أو مشاركة الشهادة:':'Could not prepare or share the certificate:',
+'تم تجهيز الشهادة في ملف PDF مطابق لتصميم العرض. افتح الملف ثم اختر مشاركة لإرساله عبر WhatsApp.':'The certificate PDF is ready. Open the file and choose Share to send it via WhatsApp.',
+'لم يتم العثور على الشهادة في نافذة العرض. أغلق النافذة وافتح الشهادة من جديد.':'Certificate not found in the preview. Close the window and reopen it.',
+'الشهادة غير ظاهرة حاليًا. أعد فتح نافذة العرض ثم حاول مرة أخرى.':'The certificate is not currently visible. Reopen the preview and try again.',
+'تعذر تصوير الشهادة.':'Could not capture the certificate.',
+
+'جارٍ تحميل صفوف المدرسة...':'Loading school classes...',
+'اختر الصف أولاً':'Select a class first','افتح رابط ورقة العمل من المعلم':'Open the worksheet link from your teacher',
+'لم تصل قائمة صفوف المدرسة بصورة صحيحة.':'The school class list could not be loaded correctly.',
+'-- اختر صفك --':'-- Select your class --','لا توجد صفوف مسجلة لهذه المدرسة':'No classes are registered for this school.',
+'تعذر تحميل الصفوف — أعد فتح رابط المعلم':'Could not load classes — reopen the teacher link.',
+'جارٍ تحميل أسماء الطلاب...':'Loading student names...','لم تصل أسماء الطلاب بصورة صحيحة.':'The student list could not be loaded correctly.',
+'-- اختر اسمك --':'-- Select your name --','لا توجد أسماء مسجلة في هذا الصف':'No students are registered in this class.',
+'تعذر تحميل الأسماء — حاول مجددًا':'Could not load names — try again.',
+'إعدادات موعد الملزمة غير مكتملة. يرجى التواصل مع المعلم.':'Worksheet schedule settings are incomplete. Please contact your teacher.',
+'بتوقيت قطر.':'Qatar time.','انتهى موعد حل الملزمة. يرجى التواصل مع المعلم.':'The worksheet deadline has passed. Please contact your teacher.',
+'الحل متوقف — انتظر إعادة تفعيل المعلم':'Answering is paused — wait for your teacher to reactivate it.',
+'الملزمة لم تُفتح بعد':'The worksheet is not open yet','انتهى موعد الحل':'The answering period has ended',
+'راجع المعلم':'Contact your teacher','لم يؤكد الخادم بدء المحاولة.':'The server did not confirm the attempt.',
+'تعذر عرض الصورة. تحقق من رابط الصورة وصلاحيات Firebase Storage.':'Could not display the image. Check the image link and Firebase Storage permissions.',
+'لا توجد نتائج منشورة لك حتى الآن.':'No results have been published for you yet.',
+'أدخل رقمك السري المكوّن من أربعة أرقام للتحقق من هويتك.':'Enter your four-digit PIN to verify your identity.',
+'جارٍ التحقق من هويتك وتحميل لوحة الشرف...':'Verifying your identity and loading the honor board...',
+'لم يؤكد الخادم تحميل لوحة الشرف.':'The server did not confirm loading the honor board.',
+'الأسبوع الحالي':'This week','الشهر الحالي':'This month','الإجمالية':'Total','% من الدرجة الكلية':'% of total score',
+'تم التحقق من النتيجة وتسجيل النقاط في رصيدك بنظام POINTS.':'Your result has been verified and your points have been added to your POINTS balance.',
+'تم حفظ الإجابات':'Answers saved','الدرجة قيد التحديث':'Score is being updated',
+'تم حفظ إجاباتك بنجاح. سيتم عرض النقاط فور ظهور النتيجة المعتمدة في سجل واجباتك.':'Your answers were saved. Points will appear once the approved result is available in your homework record.',
+'تم تأكيد حفظ إجاباتك. تعذر تحميل تفاصيل الرصيد الآن؛ يمكنك مراجعة نقاط واجباتك لاحقًا.':'Your answers were saved. Your balance details could not be loaded now; check your homework points later.',
+'انتهت جلسة التحقق. ارجع وأدخل الصف والاسم والرقم السري مرة أخرى.':'Your verification session has expired. Return and enter your class, name, and PIN again.',
+'لم يؤكد الخادم حفظ الإجابات.':'The server did not confirm saving your answers.',
+'جارٍ التحقق من بياناتك وتحميل تحدي اليوم...':'Verifying your details and loading today’s challenge...',
+'لم يؤكد الخادم تحميل التحدي.':'The server did not confirm loading the challenge.',
+'لا يوجد تحدٍ منشور لفصلك اليوم. ترقب تحدي الغد! 🌟':'There is no challenge published for your class today. Look out for tomorrow’s challenge! 🌟',
+'انتهى وقت محاولتك اليومية. حاول مرة أخرى غدًا! 🔥':'Your daily attempt has ended. Try again tomorrow! 🔥',
+'لم يحن موعد فتح التحدي بعد. يبدأ في ':'The challenge has not opened yet. It starts at ',
+'انتهى وقت تحدي اليوم. انتظر تحدي الغد! 🌙':'Today’s challenge has ended. Wait for tomorrow’s challenge! 🌙',
+'تعذر تحميل تحدي اليوم.':'Could not load today’s challenge.',
+'التحدي جاهز! أمامك ':'The challenge is ready! You have ',
+' ثانية. يمكنك الحصول على ما يصل إلى ':' seconds. You can earn up to ',
+' بحسب إجاباتك الصحيحة.':' depending on your correct answers.',
+'ابدأ التحدي الآن':'Start the challenge now','لم يؤكد الخادم بدء التحدي.':'The server did not confirm starting the challenge.',
+'تعذر بدء التحدي.':'Could not start the challenge.','انتهى الوقت':'Time is up',
+'اختر إجابة قبل الإرسال.':'Choose an answer before submitting.',
+'أكمل مربعات التوصيل الأربعة بأرقام من 1 إلى 4 دون تكرار.':'Complete the four matching boxes using numbers 1 to 4 without repeating.',
+'إجابة صحيحة! أحسنت يا بطل':'Correct answer! Well done!',
+'إجابة جيدة! حصلت على نقاط':'Good answer! You earned points.',
+'محاولة رائعة! حاول غدًا':'Great effort! Try again tomorrow.',
+'حصلت على ':'You earned ','لم تحصل على نقاط هذه المرة، لكن التعلم مكسب!':'You did not earn points this time, but learning is a reward!',
+'جارٍ التحقق من اللعبة...':'Checking the game...','جارٍ التحقق من بيانات الطالب وتحميل اللعبة...':'Verifying student details and loading the game...',
+'اختر الصف واسمك وأدخل الرقم السري أولاً.':'Select your class and name, then enter your PIN first.',
+'لا توجد لعبة منشورة لفصلك اليوم. ترقب اللعبة القادمة! 🎯':'There is no game published for your class today. Look out for the next game! 🎯',
+'لم يؤكد الخادم تحميل اللعبة.':'The server did not confirm loading the game.',
+'ساحة التصويب ثلاثية الأبعاد':'3D Target Arena','قاعدة الصواريخ ثلاثية الأبعاد':'3D Rocket Base',
+'كنز المعرفة ثلاثي الأبعاد':'3D Knowledge Treasure','سباق الأبطال ثلاثي الأبعاد':'3D Champions Race',
+'تحدي المكعبات ثلاثي الأبعاد':'3D Cube Challenge','ركلة الجزاء ثلاثية الأبعاد':'3D Penalty Kick',
+'مغامرة الأهرامات ثلاثية الأبعاد':'3D Pyramid Adventure','أعماق البحار ثلاثية الأبعاد':'3D Deep Sea Adventure',
+'مغامرة الغابة ثلاثي الأبعاد':'3D Jungle Adventure','ساعي البريد السريع ثلاثي الأبعاد':'3D Express Postman',
+'حارس القلعة ثلاثي الأبعاد':'3D Castle Guardian','متاهة الأبطال ثلاثي الأبعاد':'3D Champions Maze',
+'يتم تجهيز ':'Preparing ','لم يؤكد الخادم بدء اللعبة.':'The server did not confirm starting the game.',
+'جارٍ بناء العالم ثلاثي الأبعاد...':'Building the 3D world...',
+'التقط صندوق الكنز المتحرك!':'Catch the moving treasure chest!','صوّب نحو السلة المتحركة!':'Aim at the moving basket!',
+'التقط علم النهاية لتكمل السباق!':'Collect the finish flag to complete the race!',
+'اضغط المكعب المضيء لتكمل البناء!':'Tap the glowing cube to complete the build!',
+'الجولة ':'Round ','النقاط: ':'Points: ','محاولة واحدة':'One attempt',
+'أحسنت! نجحت في التحدي!':'Well done! You completed the challenge!',
+'نجاح!':'Success!','لم تصب الهدف! ضاعت فرصة هذه الجولة.':'You missed the target! This round’s chance is lost.',
+'انتهت فرصة الجولة':'This round’s chance has ended','المتبقي: طلقة واحدة':'Remaining: one shot',
+'ساحة التصويب على هدف متحرك':'Aim at the moving target',
+'إصابة مباشرة! أحسنت التصويب…':'Direct hit! Excellent aim…','أصبت الهدف!':'You hit the target!',
+'أخطأت التصويب! ضاع سؤال هذه الجولة.':'You missed! This round’s question is lost.',
+'انتهت فرصة هذه الجولة':'This round’s chance has ended','صاروخ واحد فقط':'One rocket only',
+'ساحة إطلاق الصواريخ على الهدف المتحرك':'Launch rockets at the moving target',
+'إصابة ناجحة! الصاروخ أصاب الهدف…':'Successful hit! The rocket hit the target…',
+'تم تدمير الهدف!':'Target destroyed!','الصاروخ لم يصب الهدف! ضاع سؤال هذه الجولة.':'The rocket missed! This round’s question is lost.',
+'انتهت فرصة الإطلاق':'Launch opportunity ended','الصاروخ في طريقه...':'Rocket on its way...',
+'انطلق الصاروخ في مسار مستقيم!':'The rocket launched in a straight path!',
+'لم تصب الهدف. جارٍ تسجيل ضياع سؤال هذه الجولة...':'You missed the target. Recording this round’s missed question...',
+'لم يؤكد الخادم تسجيل الطلقة الفائتة.':'The server did not confirm the missed shot.',
+'تعذر تسجيل الطلقة الفائتة.':'Could not record the missed shot.',
+'افتح اللعبة مرة أخرى لاستعادة حالة الجولة.':'Open the game again to restore the round.',
+'استعادة حالة اللعبة':'Restore game state','ضاعت عليك الجولة!':'You missed this round!',
+'لم تصب الهدف في طلقتك الوحيدة، لذلك تم تجاوز سؤال هذه الجولة ولن تحصل على نقاطه.':'You missed with your only shot, so this round’s question was skipped and no points were awarded.',
+'مجموع نقاطك: ':'Your total points: ','جولات فائتة: ':'Missed rounds: ',
+'عرض النتيجة النهائية':'View final result','انتقل إلى الهدف التالي':'Move to the next target',
+'جارٍ استعادة السؤال المفتوح...':'Restoring the open question...',
+'إصابة مباشرة! جارٍ تجهيز السؤال...':'Direct hit! Preparing the question...',
+'لم يظهر السؤال بعد إصابة الهدف.':'The question did not appear after hitting the target.',
+'تعذر فتح السؤال.':'Could not open the question.',
+'أصبت الهدف! ظهر السؤال رقم ':'You hit the target! Question number ',
+'تحقق من الإجابة':'Check answer','اختر إجابة أولاً.':'Choose an answer first.',
+'جارٍ تصحيح الإجابة...':'Checking your answer...',
+'لم يؤكد الخادم تصحيح الإجابة.':'The server did not confirm checking your answer.',
+'تعذر إرسال الإجابة.':'Could not submit your answer.',
+'إجابة صحيحة! أحسنت':'Correct answer! Well done!',
+'حاول مرة أخرى في الجولة القادمة':'Try again in the next round',
+'هذه المرة لم تحصل على نقاط.':'You did not earn points this time.',
+'مجموعك: ':'Your total: ','الإجابات الصحيحة: ':'Correct answers: ',
+'إلى الهدف التالي':'To the next target','انتهت لعبة صائد الأسئلة!':'Question Hunter game finished!',
+'نتيجتك: ':'Your score: ','الجولات الفائتة: ':'Missed rounds: ',
+'تمت إضافة النقاط المستحقة إلى رصيدك في نظام POINTS.':'The earned points have been added to your POINTS balance.',
+'جارٍ تحميل السؤال الذهبي...':'Loading the Golden Question...',
+'لا يوجد سؤال ذهبي منشور لفصلك اليوم.':'No Golden Question is published for your class today.',
+'وصلت إجابتك إلى المعلم، وهي بانتظار المراجعة.':'Your answer has reached your teacher and is awaiting review.',
+'تم اعتماد إجابتك وإضافة ':'Your answer was approved and ',
+' إلى رصيدك.':' was added to your balance.',
+'تمت مراجعة إجابتك ولم تُعتمد هذه المرة.':'Your answer was reviewed but was not approved this time.',
+'انتهى وقت محاولتك.':'Your attempt time has ended.',
+'يفتح السؤال الذهبي في ':'The Golden Question opens at ',
+'انتهى وقت السؤال الذهبي لهذا اليوم.':'The Golden Question has closed for today.',
+'تعذر تحميل السؤال الذهبي.':'Could not load the Golden Question.',
+'يمكنك الحصول على ':'You can earn ',' بعد مراجعة المعلم. أمامك ':' after your teacher reviews it. You have ',
+'ابدأ السؤال الذهبي':'Start the Golden Question','إجابتك بانتظار مراجعة المعلم.':'Your answer is awaiting teacher review.',
+'تم اعتماد إجابتك وحصلت على ':'Your answer was approved. You earned ',
+'لم يؤكد الخادم بدء السؤال.':'The server did not confirm starting the question.',
+'تعذر بدء السؤال.':'Could not start the question.',
+'توقيع المعلم':'Teacher Signature'
+
+'لم يسمح المتصفح بفتح معاينة الشهادة. اسمح بفتح النوافذ لهذا الموقع ثم أعد المحاولة.':'Your browser blocked the certificate preview. Allow pop-ups for this site and try again.',
+'لم يسمح المتصفح بفتح صفحة الشهادة. اسمح بفتح النوافذ لهذا الموقع ثم أعد المحاولة.':'Your browser blocked the certificate page. Allow pop-ups for this site and try again.',
+'تعذر تحميل رمز QR. تحقق من اتصال الإنترنت ثم أعد المحاولة.':'Could not load the QR code. Check your internet connection and try again.',
+'تعذر فتح نافذة الطباعة. حاول فتح الشهادة في المتصفح ثم اختر طباعة أو حفظ PDF.':'Could not open the print window. Open the certificate in your browser and choose Print or Save as PDF.'
+};
+const reverse=Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
+let lang=localStorage.getItem(KEY)==='en'?'en':'ar';
+function containsArabic(s){return /[\u0600-\u06FF]/.test(s||'');}
+function translateText(node){
+ if(!node||node.nodeType!==3)return;
+ const raw=node.nodeValue;
+ if(lang==='en'){
+   if(containsArabic(raw)){if(!node.__pointsArabicOriginal)node.__pointsArabicOriginal=raw;let out=raw.trim();
+     if(translations[out])node.nodeValue=raw.replace(out,translations[out]);
+     else {let changed=raw;for(const [a,b] of Object.entries(translations)){if(changed.includes(a))changed=changed.split(a).join(b);}if(changed!==raw)node.nodeValue=changed;}
+   }
+ }else if(node.__pointsArabicOriginal){node.nodeValue=node.__pointsArabicOriginal;delete node.__pointsArabicOriginal;}
+}
+function translateElement(el){
+ if(!el||el.nodeType!==1)return;
+ const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+ let n;while((n=walker.nextNode()))translateText(n);
+ ['placeholder','title','aria-label','alt'].forEach(attr=>{
+  if(!el.hasAttribute(attr))return;
+  const val=el.getAttribute(attr);
+  if(lang==='en'){
+   if(containsArabic(val)){if(!el.hasAttribute('data-points-ar-'+attr))el.setAttribute('data-points-ar-'+attr,val);
+    let next=translations[val]||val;for(const [a,b] of Object.entries(translations))if(next.includes(a))next=next.split(a).join(b);el.setAttribute(attr,next);}
+  }else if(el.hasAttribute('data-points-ar-'+attr)){el.setAttribute(attr,el.getAttribute('data-points-ar-'+attr));el.removeAttribute('data-points-ar-'+attr);}
+ });
+}
+function applyLanguage(){
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';
+ document.body.classList.toggle('points-student-en',lang==='en');
+ document.title=lang==='en'?'POINTS | Student Portal':'POINTS | بوابة الطالب';
+ const button=document.getElementById('pointsLanguageToggle');
+ if(button){button.textContent=lang==='en'?'العربية':'English';button.setAttribute('aria-label',lang==='en'?'Switch to Arabic':'Switch to English');}
+ translateElement(document.body);
+}
+function setLanguage(next){lang=next;localStorage.setItem(KEY,lang);applyLanguage();}
+function init(){
+ if(!document.getElementById('pointsLanguageToggle')){
+  const b=document.createElement('button');b.id='pointsLanguageToggle';b.type='button';b.textContent='English';b.onclick=()=>setLanguage(lang==='ar'?'en':'ar');b.setAttribute('aria-label','Switch language');document.body.appendChild(b);
+ }
+ applyLanguage();
+ const observer=new MutationObserver(records=>{for(const rec of records){if(rec.type==='characterData')translateText(rec.target);else rec.addedNodes.forEach(n=>{if(n.nodeType===3)translateText(n);else if(n.nodeType===1)translateElement(n);});}});
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+ window.setPointsStudentLanguage=setLanguage;
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
+</body></html>");
+ previewWindow.document.close();
+}async function loadHomeworkPdfLibrary(){
+ if(window.html2canvas&&window.jspdf?.jsPDF)return;
+ if(window.__pointsPdfLibPromise)return window.__pointsPdfLibPromise;
+ window.__pointsPdfLibPromise=(async()=>{
+  const load=src=>new Promise((resolve,reject)=>{
+   const existing=Array.from(document.scripts).find(x=>x.src===src);
+   if(existing){if(existing.dataset.loaded==="1"){resolve();return;}existing.addEventListener("load",resolve,{once:true});existing.addEventListener("error",()=>reject(new Error("تعذر تحميل مكتبة تجهيز الشهادة")), {once:true});return;}
+   const script=document.createElement("script");script.src=src;script.async=true;
+   script.onload=()=>{script.dataset.loaded="1";resolve();};
+   script.onerror=()=>reject(new Error("تعذر تحميل مكتبة تجهيز الشهادة. تحقق من اتصال الإنترنت ثم أعد المحاولة."));
+   document.head.appendChild(script);
+  });
+  await load("https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js");
+  await load("https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js");
+  if(!window.html2canvas||!window.jspdf?.jsPDF)throw new Error("لم تكتمل تهيئة مكتبة PDF.");
+ })().catch(e=>{window.__pointsPdfLibPromise=null;throw e;});
+ return window.__pointsPdfLibPromise;
+}
+async function downloadOrShareHomeworkCertificates(){
+ const modal=document.getElementById("homeworkCertificateMobilePreview"),stage=modal?.querySelector(".hcm-stage");
+ const card=stage?.querySelector(".homework-certificate");
+ if(!card){alert("لم يتم العثور على الشهادة في نافذة العرض. أغلق النافذة وافتح الشهادة من جديد.");return;}
+ const btn=Array.from(modal.querySelectorAll(".hcm-actions button")).find(b=>/PDF|مشاركة/.test(b.textContent))||modal.querySelector(".hcm-actions button");
+ let canvas=null;
+ try{
+  if(btn){btn.disabled=true;btn.textContent="⏳ جارٍ تجهيز صورة الشهادة الأصلية...";}
+  await loadHomeworkPdfLibrary();
+  if(document.fonts?.ready)await document.fonts.ready;
+  const imgs=Array.from(card.querySelectorAll("img"));
+  await Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{
+   img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});setTimeout(resolve,12000);
+  })));
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  const width=card.offsetWidth,height=card.offsetHeight;
+  if(!width||!height)throw new Error("الشهادة غير ظاهرة حاليًا. أعد فتح نافذة العرض ثم حاول مرة أخرى.");
+  canvas=await window.html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:"#ffffff",logging:false,removeContainer:true,scrollX:0,scrollY:0,onclone:doc=>{
+   const cloned=doc.querySelector("#homeworkCertificateMobilePreview .homework-certificate");
+   if(cloned){cloned.style.transform="none";cloned.style.width=width+"px";cloned.style.height=height+"px";cloned.style.minHeight=height+"px";cloned.style.maxHeight=height+"px";cloned.style.overflow="hidden";cloned.style.backgroundColor="#f0f9ff";}
+  }});
+  if(!canvas.width||!canvas.height)throw new Error("تعذر تصوير الشهادة.");
+  const png=canvas.toDataURL("image/png");
+  const JsPDF=window.jspdf.jsPDF;
+  const pdf=new JsPDF({orientation:"landscape",unit:"mm",format:"a4",compress:true});
+  const pageW=297,pageH=210,ratio=Math.min(pageW/canvas.width,pageH/canvas.height);
+  const imageW=canvas.width*ratio,imageH=canvas.height*ratio;
+  pdf.addImage(png,"PNG",(pageW-imageW)/2,(pageH-imageH)/2,imageW,imageH,undefined,"FAST");
+  const blob=pdf.output("blob");
+  const file=new File([blob],"POINTS-Homework-Certificate.pdf",{type:"application/pdf"});
+  if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
+   await navigator.share({files:[file],title:"شهادة تقدير - POINTS",text:"شهادة تقدير من منصة بوينت التعليمية"});
+  }else{
+   const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   alert("تم تجهيز الشهادة في ملف PDF مطابق لتصميم العرض. افتح الملف ثم اختر مشاركة لإرساله عبر WhatsApp.");
+  }
+ }catch(e){alert("تعذر تجهيز أو مشاركة الشهادة: "+(e?.message||e));}
+ finally{if(canvas){canvas.width=1;canvas.height=1;}if(btn){btn.disabled=false;btn.textContent="📄 حفظ PDF / مشاركة";}}
+}
+async function printMyHomeworkCertificates(){
+ const list=Array.isArray(window.__issuedHomeworkCertificates)?window.__issuedHomeworkCertificates:[];
+ if(!list.length)return;
+ // افتح نافذة الطباعة فور ضغط الطالب على الزر؛ تأخير window.print حتى تحميل QR
+ // داخل النافذة الجديدة يمنع بعض متصفحات الهاتف من إظهار نافذة الحفظ.
+ const printWindow=window.open("","_blank");
+ if(!printWindow){alert("لم يسمح المتصفح بفتح صفحة الشهادة. اسمح بفتح النوافذ لهذا الموقع ثم أعد المحاولة.");return;}
+ let area=document.getElementById("homeworkCertificatePrintArea");
+ if(!area){area=document.createElement("div");area.id="homeworkCertificatePrintArea";document.body.appendChild(area);}
+ const name=document.getElementById("stName")?.value||window.currentStudentIdentity?.studentName||"";
+ const cls=document.getElementById("stClass")?.value||window.currentStudentIdentity?.studentClass||"";
+ area.innerHTML=list.map(c=>{const code=String(c.verificationCode||"").trim();const qr="https://api.qrserver.com/v1/create-qr-code/?format=png&size=420x420&margin=2&ecc=H&data="+encodeURIComponent(code);return "<article class='homework-certificate' dir='rtl'><div class='hc-header'><div class='hc-url-top'>https://student.abuhazem.com</div><div class='hc-title-panel'><div class='hc-main-brand'>موقع بوينت التعليمي (POINTS)</div><div class='hc-sub-brand'>منصة النقاط والتحفيز التعليمي</div></div></div><div class='hc-english'><span><i class='hc-badge-icon'>🔤</i><b>ABC</b></span><span><i class='hc-badge-icon'>📚</i><b>BOOKS</b></span><span><i class='hc-badge-icon'>🏫</i><b>SCHOOL</b></span><span><i class='hc-badge-icon'>📝</i><b>ENGLISH</b></span><span><i class='hc-badge-icon'>⭐</i><b>POINTS</b></span><span><i class='hc-badge-icon'>⭐</i><b>POINTS</b></span></div><div class='hc-school'>"+safeStudentResult(c.schoolName)+"</div><div class='hc-title'>🏆 شهادة تقدير 🏆</div><div style='font-size:19px;color:#475569;font-weight:bold'>تُمنح هذه الشهادة بكل فخر إلى الطالب</div><div class='hc-name'>"+safeStudentResult(name)+"</div><div style='font-size:18px;font-weight:bold'>الصف: "+safeStudentResult(cls)+"</div><div class='hc-tier'>"+safeStudentResult(c.tierTitle)+"</div><div class='hc-text'>"+safeStudentResult(c.message)+"</div><div class='hc-stats'><div class='hc-stat'>⭐ نقاط الواجبات: "+Number(c.homeworkPoints||0).toLocaleString("ar-QA")+"</div><div class='hc-stat'>📚 عدد الواجبات المعتمدة: "+Number(c.homeworkAssignments||0).toLocaleString("ar-QA")+"</div></div><div class='hc-date'>تاريخ الإصدار: "+safeStudentResult(c.issuedAtText)+"</div><div class='hc-qr-wrap'><img class='hc-qr' src='"+qr+"' alt='QR'><div class='hc-qr-caption' style='font-size:15px;max-width:55mm;color:#0f172a'>كود التحقق لهذه الشهادة<br><strong style='font-size:20px;letter-spacing:2px;direction:ltr;display:inline-block;margin-top:3mm;color:#1d4ed8'>"+safeStudentResult(code)+"</strong></div></div><div class='hc-footer' style='margin-top:2mm'><div class='hc-sign'>توقيع المعلم وختمه الشخصي<br>" + safeStudentResult(c.teacherName||"معلم المادة") + "</div><div class='hc-sign'>إدارة المدرسة<br>"+safeStudentResult(c.schoolName)+"</div></div><div style='margin-top:1mm;color:#b45309;font-weight:1000;font-size:16px'>✨ بالعلم والاجتهاد نرتقي ✨</div><div class='hc-issued-panel'>صدرت إلكترونياً من موقع بوينت التعليمي (POINTS) — منصة النقاط والتحفيز التعليمي</div></article>";}).join("");
+ const styleMarkup=Array.from(document.querySelectorAll("style")).map(el=>el.outerHTML).join("\n");
+ printWindow.document.open();
+ printWindow.document.write("<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>شهادات الطالب - POINTS</title>"+styleMarkup+"</head><body><div id='homeworkCertificatePrintArea'>"+area.innerHTML+"</div></body></html>");
+ printWindow.document.close();
+ const qrImages=Array.from(printWindow.document.querySelectorAll(".hc-qr"));
+ const qrLoaded=await Promise.all(qrImages.map(img=>new Promise(resolve=>{
+   if(img.complete&&img.naturalWidth>0){resolve(true);return;}
+   let settled=false;const done=ok=>{if(settled)return;settled=true;resolve(ok);};
+   img.addEventListener("load",()=>done(true),{once:true});
+   img.addEventListener("error",()=>done(false),{once:true});
+   setTimeout(()=>done(img.complete&&img.naturalWidth>0),15000);
+ })));
+ if(qrLoaded.some(ok=>!ok)){
+   printWindow.close();
+   alert("تعذر تحميل رمز QR. تحقق من اتصال الإنترنت ثم أعد المحاولة.");
+   return;
+ }
+ // انتظر اكتمال تحميل الخطوط والصور واستقرار تخطيط الصفحة قبل فتح الطباعة
+ try{if(printWindow.document.fonts&&printWindow.document.fonts.ready)await printWindow.document.fonts.ready;}catch(e){}
+ await Promise.all(Array.from(printWindow.document.images).map(img=>{
+   if(img.complete)return Promise.resolve();
+   return new Promise(resolve=>{img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});});
+ }));
+ await new Promise(resolve=>printWindow.requestAnimationFrame(()=>printWindow.requestAnimationFrame(resolve)));
+ printWindow.focus();
+ setTimeout(()=>{try{printWindow.print();}catch(e){alert("تعذر فتح نافذة الطباعة. حاول فتح الشهادة في المتصفح ثم اختر طباعة أو حفظ PDF.");}},1000);
+}
+
+</script>
+</body></html>
+<!-- Trigger GitHub Pages deployment for game-audit fixes (2026-11-26) -->
+
+<!-- Holiday modal rollout verified; cache version 19 -->
