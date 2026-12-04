@@ -296,11 +296,14 @@ document.addEventListener("click",function(event){
 // تهيئة بوابة الطالب المستقلة مع مهلة واضحة حتى لا تبقى الصفحة عالقة على Loading.
 setTimeout(async () => {
     const urlParams = new URLSearchParams(window.location.search);
-    const isStudentMode = window.location.hostname.toLowerCase() === 'student.abuhazem.com'
-        || urlParams.get('student') === 'true';
-    if (!isStudentMode) return;
-
     const worksheetId = String(urlParams.get('id') || '').trim();
+
+    // This repository is the dedicated student portal. Do not depend on an exact
+    // hostname: custom-domain aliases and preview hosts may differ while the
+    // worksheet link still contains its document id.
+    const isStudentMode = Boolean(worksheetId) || urlParams.get('student') === 'true'
+        || window.location.hostname.toLowerCase() === 'student.abuhazem.com';
+    if (!isStudentMode) return;
     const titleEl = document.getElementById('stTitle');
     const startBtn = document.getElementById('stStartBtn');
 
