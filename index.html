@@ -1985,7 +1985,10 @@ const translations={
 'تعذر تصوير الشهادة.':'Could not capture the certificate.',
 
 'جارٍ تحميل صفوف المدرسة...':'Loading school classes...',
-'اختر الصف أولاً':'Select a class first','افتح رابط ورقة العمل من المعلم':'Open the worksheet link from your teacher',
+'اختر الصف أولاً':'Select a class first',
+'السادس 2':'Grade 6 - Class 2','السادس 4':'Grade 6 - Class 4','السادس 6':'Grade 6 - Class 6',
+'السادس الثاني':'Grade 6 - Class 2','السادس الرابع':'Grade 6 - Class 4','السادس السادس':'Grade 6 - Class 6',
+'الصف السادس 2':'Grade 6 - Class 2','الصف السادس 4':'Grade 6 - Class 4','الصف السادس 6':'Grade 6 - Class 6','افتح رابط ورقة العمل من المعلم':'Open the worksheet link from your teacher',
 'لم تصل قائمة صفوف المدرسة بصورة صحيحة.':'The school class list could not be loaded correctly.',
 '-- اختر صفك --':'-- Select your class --','لا توجد صفوف مسجلة لهذه المدرسة':'No classes are registered for this school.',
 'تعذر تحميل الصفوف — أعد فتح رابط المعلم':'Could not load classes — reopen the teacher link.',
@@ -2123,15 +2126,25 @@ function translateText(node){
 }
 function translateElement(el){
  if(!el||el.nodeType!==1)return;
- const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
- let n;while((n=walker.nextNode()))translateText(n);
- ['placeholder','title','aria-label','alt'].forEach(attr=>{
-  if(!el.hasAttribute(attr))return;
-  const val=el.getAttribute(attr);
-  if(lang==='en'){
-   if(containsArabic(val)){if(!el.hasAttribute('data-points-ar-'+attr))el.setAttribute('data-points-ar-'+attr,val);
-    let next=translations[val]||val;for(const [a,b] of Object.entries(translations))if(next.includes(a))next=next.split(a).join(b);el.setAttribute(attr,next);}
-  }else if(el.hasAttribute('data-points-ar-'+attr)){el.setAttribute(attr,el.getAttribute('data-points-ar-'+attr));el.removeAttribute('data-points-ar-'+attr);}
+ const textWalker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+ let n;while((n=textWalker.nextNode()))translateText(n);
+ const elements=[el,...el.querySelectorAll('*')];
+ elements.forEach(item=>{
+  ['placeholder','title','aria-label','alt'].forEach(attr=>{
+   if(!item.hasAttribute(attr))return;
+   const val=item.getAttribute(attr);
+   if(lang==='en'){
+    if(containsArabic(val)){
+     if(!item.hasAttribute('data-points-ar-'+attr))item.setAttribute('data-points-ar-'+attr,val);
+     let next=translations[val]||val;
+     for(const [a,b] of Object.entries(translations)){if(next.includes(a))next=next.split(a).join(b);}
+     item.setAttribute(attr,next);
+    }
+   }else if(item.hasAttribute('data-points-ar-'+attr)){
+    item.setAttribute(attr,item.getAttribute('data-points-ar-'+attr));
+    item.removeAttribute('data-points-ar-'+attr);
+   }
+  });
  });
 }
 function applyLanguage(){
