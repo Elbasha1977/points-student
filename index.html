@@ -330,6 +330,17 @@ setTimeout(async () => {
         startBtn.textContent = '⏳ جاري تحميل الورقة...';
     }
 
+    // ابدأ تحميل صفوف الطالب فور معرفة رقم الورقة من الرابط، بالتوازي
+    // مع قراءة محتوى الواجب؛ فلا يتوقف ظهور الصفوف على نجاح قراءة المستند أولاً.
+    let rosterLoadPromise = window.__pointsStudentRosterWorksheetId === worksheetId
+        ? window.__pointsStudentRosterPromise
+        : null;
+    if (!rosterLoadPromise && typeof window.loadStudentWorksheetRoster === 'function') {
+        window.__pointsStudentRosterWorksheetId = worksheetId;
+        rosterLoadPromise = Promise.resolve(window.loadStudentWorksheetRoster(worksheetId));
+        window.__pointsStudentRosterPromise = rosterLoadPromise;
+    }
+
     let timeoutId;
     try {
         const worksheetRead = firestoreDb.collection('worksheets').doc(worksheetId).get({ source: 'server' });
@@ -350,7 +361,8 @@ setTimeout(async () => {
         if (startBtn) refreshStudentWorksheetScheduleButton();
 
         try {
-            await loadStudentWorksheetRoster(worksheetId);
+            if (rosterLoadPromise) await rosterLoadPromise;
+            else await loadStudentWorksheetRoster(worksheetId);
         } catch (rosterError) {
             console.error('Student roster load failed:', rosterError);
         }
@@ -1870,6 +1882,13 @@ async function printMyHomeworkCertificates(){
           appId: '1:689880020347:web:24305b6f89ac3448acb9de'
         });
       }
+      // إذا لم يبدأ المسار الأساسي تحميل الصفوف، ابدأه هنا أيضاً دون
+      // انتظار قراءة مستند الواجب. أعد استخدام الطلب الجاري لتجنب التكرار.
+      if (typeof window.loadStudentWorksheetRoster === 'function' &&
+          window.__pointsStudentRosterWorksheetId !== worksheetId) {
+        window.__pointsStudentRosterWorksheetId = worksheetId;
+        window.__pointsStudentRosterPromise = Promise.resolve(window.loadStudentWorksheetRoster(worksheetId));
+      }
       const db = firebase.firestore();
       const doc = await Promise.race([
         db.collection('worksheets').doc(worksheetId).get({ source: 'server' }),
@@ -1884,7 +1903,9 @@ async function printMyHomeworkCertificates(){
 
       window.currentStudentWorksheet = doc.data() || {};
       title.textContent = window.currentStudentWorksheet.title || 'Worksheet';
-      if (typeof window.loadStudentWorksheetRoster === 'function') {
+      if (window.__pointsStudentRosterPromise) {
+        await window.__pointsStudentRosterPromise;
+      } else if (typeof window.loadStudentWorksheetRoster === 'function') {
         await window.loadStudentWorksheetRoster(worksheetId);
       }
       if (typeof window.refreshStudentWorksheetScheduleButton === 'function') {
