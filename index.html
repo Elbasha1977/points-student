@@ -1834,6 +1834,77 @@ async function printMyHomeworkCertificates(){
 }
 
 </script>
+<script id="pointsStudentWorksheetRecovery">
+/* Independent recovery path: protects the student portal if another script
+   throws before the primary worksheet loader can finish. */
+(function () {
+  'use strict';
+  const params = new URLSearchParams(window.location.search);
+  const worksheetId = String(params.get('id') || '').trim();
+  if (!worksheetId) return;
+
+  window.setTimeout(async function () {
+    const title = document.getElementById('stTitle');
+    const start = document.getElementById('stStartBtn');
+    if (!title || !/loading worksheet|جاري تحميل الورقة|جارٍ تحميل الورقة/i.test(title.textContent || '')) return;
+    if (window.__pointsStudentRecoveryRunning) return;
+    window.__pointsStudentRecoveryRunning = true;
+
+    const fail = function (message) {
+      title.textContent = message;
+      if (start) {
+        start.disabled = true;
+        start.textContent = 'تعذر التحميل — أعد فتح الرابط';
+      }
+    };
+
+    try {
+      if (!window.firebase) throw new Error('Firebase SDK لم يتم تحميله');
+      if (!firebase.apps.length) {
+        firebase.initializeApp({
+          apiKey: 'AIzaSyCAeHOVGUpG7WcPcUh0XtBvmTwLGdcBCJE',
+          authDomain: 'school-points-qatar.firebaseapp.com',
+          projectId: 'school-points-qatar',
+          storageBucket: 'school-points-qatar.firebasestorage.app',
+          messagingSenderId: '689880020347',
+          appId: '1:689880020347:web:24305b6f89ac3448acb9de'
+        });
+      }
+      const db = firebase.firestore();
+      const doc = await Promise.race([
+        db.collection('worksheets').doc(worksheetId).get({ source: 'server' }),
+        new Promise(function (_, reject) {
+          window.setTimeout(function () { reject(new Error('انتهت مهلة الاتصال بقاعدة البيانات')); }, 15000);
+        })
+      ]);
+      if (!doc.exists) {
+        fail('❌ Worksheet not found or has been deleted');
+        return;
+      }
+
+      window.currentStudentWorksheet = doc.data() || {};
+      title.textContent = window.currentStudentWorksheet.title || 'Worksheet';
+      if (typeof window.loadStudentWorksheetRoster === 'function') {
+        await window.loadStudentWorksheetRoster(worksheetId);
+      }
+      if (typeof window.refreshStudentWorksheetScheduleButton === 'function') {
+        window.refreshStudentWorksheetScheduleButton();
+      } else if (start) {
+        start.disabled = false;
+        start.textContent = 'Start Worksheet';
+      }
+      if (typeof window.studentWorksheetScheduleStatus === 'function') {
+        const schedule = window.studentWorksheetScheduleStatus(window.currentStudentWorksheet);
+        if (schedule && schedule.message) title.textContent += ' — ' + schedule.message;
+      }
+      console.info('Student worksheet loaded through independent recovery path.');
+    } catch (error) {
+      console.error('Independent student worksheet recovery failed:', error);
+      fail(error && error.message ? 'تعذر تحميل الواجب: ' + error.message : '❌ تعذر تحميل بيانات الواجب. يرجى المحاولة لاحقًا.');
+    }
+  }, 2500);
+})();
+</script>
 <style id="pointsStudentLanguageStyles">
 #pointsLanguageToggle{position:fixed;top:12px;left:12px;z-index:1000000;border:0;border-radius:999px;padding:10px 16px;background:linear-gradient(135deg,#1e3a8a,#6d28d9);color:#fff;font-weight:900;font-size:14px;box-shadow:0 5px 16px #1e3a8a44;cursor:pointer}
 html[dir="ltr"] body{text-align:left}
