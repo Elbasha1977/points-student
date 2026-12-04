@@ -1703,7 +1703,120 @@ async function showHomeworkCertificates(){
  area.innerHTML=list.map(c=>{const code=String(c.verificationCode||"").trim();const qr="https://api.qrserver.com/v1/create-qr-code/?format=png&size=420x420&margin=2&ecc=H&data="+encodeURIComponent(code);return "<article class='homework-certificate' dir='rtl'><div class='hc-header'><div class='hc-url-top'>https://student.abuhazem.com</div><div class='hc-title-panel'><div class='hc-main-brand'>موقع بوينت التعليمي (POINTS)</div><div class='hc-sub-brand'>منصة النقاط والتحفيز التعليمي</div></div></div><div class='hc-english'><span><i class='hc-badge-icon'>🔤</i><b>ABC</b></span><span><i class='hc-badge-icon'>📚</i><b>BOOKS</b></span><span><i class='hc-badge-icon'>🏫</i><b>SCHOOL</b></span><span><i class='hc-badge-icon'>📝</i><b>ENGLISH</b></span><span><i class='hc-badge-icon'>⭐</i><b>POINTS</b></span><span><i class='hc-badge-icon'>⭐</i><b>POINTS</b></span></div><div class='hc-school'>"+safeStudentResult(c.schoolName)+"</div><div class='hc-title'>🏆 شهادة تقدير 🏆</div><div style='font-size:19px;color:#475569;font-weight:bold'>تُمنح هذه الشهادة بكل فخر إلى الطالب</div><div class='hc-name'>"+safeStudentResult(name)+"</div><div style='font-size:18px;font-weight:bold'>الصف: "+safeStudentResult(cls)+"</div><div class='hc-tier'>"+safeStudentResult(c.tierTitle)+"</div><div class='hc-text'>"+safeStudentResult(c.message)+"</div><div class='hc-stats'><div class='hc-stat'>⭐ نقاط الواجبات: "+Number(c.homeworkPoints||0).toLocaleString("ar-QA")+"</div><div class='hc-stat'>📚 عدد الواجبات المعتمدة: "+Number(c.homeworkAssignments||0).toLocaleString("ar-QA")+"</div></div><div class='hc-date'>تاريخ الإصدار: "+safeStudentResult(c.issuedAtText)+"</div><div class='hc-qr-wrap'><img class='hc-qr' src='"+qr+"' alt='QR'><div class='hc-qr-caption' style='font-size:15px;max-width:55mm;color:#0f172a'>كود التحقق لهذه الشهادة<br><strong style='font-size:20px;letter-spacing:2px;direction:ltr;display:inline-block;margin-top:3mm;color:#1d4ed8'>"+safeStudentResult(code)+"</strong></div></div><div class='hc-footer' style='margin-top:2mm'><div class='hc-sign'>توقيع المعلم وختمه الشخصي<br>"+safeStudentResult(c.teacherName||"معلم المادة")+"</div><div class='hc-sign'>إدارة المدرسة<br>"+safeStudentResult(c.schoolName)+"</div></div><div style='margin-top:1mm;color:#b45309;font-weight:1000;font-size:16px'>✨ بالعلم والاجتهاد نرتقي ✨</div><div class='hc-issued-panel'>صدرت إلكترونياً من موقع بوينت التعليمي (POINTS) — منصة النقاط والتحفيز التعليمي</div></article>";}).join("");
  const styleMarkup=Array.from(document.querySelectorAll("style")).map(el=>el.outerHTML).join("\\n");
  previewWindow.document.open();
- previewWindow.document.write("<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>معاينة شهادة الطالب - POINTS</title>"+styleMarkup+"<style>html,body{margin:0!important;background:#eef2f7!important}body{padding:12px!important}.preview-tools{position:sticky;top:0;z-index:99;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px;background:#eef2f7}.preview-tools button{border:0;border-radius:12px;padding:12px 18px;background:#1d4ed8;color:white;font-weight:900;font-size:16px}.preview-viewport{width:100%;overflow:auto;background:#fff;padding:8px;box-sizing:border-box}.preview-stage{width:297mm;transform-origin:top left}#homeworkCertificatePrintArea{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:297mm!important;background:#fff!important}#homeworkCertificatePrintArea .homework-certificate{display:flex!important;visibility:visible!important;opacity:1!important;box-sizing:border-box!important;width:297mm!important;height:auto!important;min-height:210mm!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important;justify-content:flex-start!important;gap:2mm!important;padding:5mm 9mm 8mm!important;margin:0!important;background-color:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.preview-note{font-size:13px;text-align:center;color:#334155;padding:4px}@media print{.preview-tools,.preview-note{display:none!important}html,body{padding:0!important;background:#fff!important}.preview-viewport{overflow:visible!important;padding:0!important}.preview-stage{transform:none!important}}</style></head><body><div class='preview-tools'><button type='button' onclick='window.print()'>📤 مشاركة / حفظ PDF</button><button type='button' onclick='window.print()'>🖨️ طباعة</button><button type='button' onclick='window.close()'>✕ إغلاق</button></div><div class='preview-note'>للمشاركة على الهاتف: اختر «مشاركة» من شاشة الطباعة ثم WhatsApp</div><div class='preview-viewport'><div class='preview-stage'><div id='homeworkCertificatePrintArea'>"+area.innerHTML+"</div></div></div><script>(function(){const stage=document.querySelector('.preview-stage'),view=document.querySelector('.preview-viewport'),card=stage.querySelector('.homework-certificate');function fit(){if(!card)return;const w=card.offsetWidth||1122,h=card.getBoundingClientRect().height||card.scrollHeight||794;const scale=Math.min(1,(view.clientWidth-16)/w);stage.style.transform='scale('+scale+')';view.style.height=(h*scale+20)+'px';}function waitImages(){return Promise.all(Array.from(card.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,10000);})));}Promise.all([waitImages(),document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()]).then(()=>{fit();setTimeout(fit,300);});window.addEventListener('resize',fit);})();<\\/script></body></html>");
+ previewWindow.document.write("<!DOCTYPE html><html lang='ar' dir='rtl'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>معاينة شهادة الطالب - POINTS</title>"+styleMarkup+"<style>html,body{margin:0!important;background:#eef2f7!important}body{padding:12px!important}.preview-tools{position:sticky;top:0;z-index:99;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;padding:10px;background:#eef2f7}.preview-tools button{border:0;border-radius:12px;padding:12px 18px;background:#1d4ed8;color:white;font-weight:900;font-size:16px}.preview-viewport{width:100%;overflow:auto;background:#fff;padding:8px;box-sizing:border-box}.preview-stage{width:297mm;transform-origin:top left}#homeworkCertificatePrintArea{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;width:297mm!important;background:#fff!important}#homeworkCertificatePrintArea .homework-certificate{display:flex!important;visibility:visible!important;opacity:1!important;box-sizing:border-box!important;width:297mm!important;height:auto!important;min-height:210mm!important;max-height:none!important;overflow:visible!important;flex:0 0 auto!important;justify-content:flex-start!important;gap:2mm!important;padding:5mm 9mm 8mm!important;margin:0!important;background-color:#fff!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.preview-note{font-size:13px;text-align:center;color:#334155;padding:4px}@media print{.preview-tools,.preview-note{display:none!important}html,body{padding:0!important;background:#fff!important}.preview-viewport{overflow:visible!important;padding:0!important}.preview-stage{transform:none!important}}</style></head><body><div class='preview-tools'><button type='button' onclick='window.print()'>📤 مشاركة / حفظ PDF</button><button type='button' onclick='window.print()'>🖨️ طباعة</button><button type='button' onclick='window.close()'>✕ إغلاق</button></div><div class='preview-note'>للمشاركة على الهاتف: اختر «مشاركة» من شاشة الطباعة ثم WhatsApp</div><div class='preview-viewport'><div class='preview-stage'><div id='homeworkCertificatePrintArea'>"+area.innerHTML+"</div></div></div><script>(function(){const stage=document.querySelector('.preview-stage'),view=document.querySelector('.preview-viewport'),card=stage.querySelector('.homework-certificate');function fit(){if(!card)return;const w=card.offsetWidth||1122,h=card.getBoundingClientRect().height||card.scrollHeight||794;const scale=Math.min(1,(view.clientWidth-16)/w);stage.style.transform='scale('+scale+')';view.style.height=(h*scale+20)+'px';}function waitImages(){return Promise.all(Array.from(card.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});setTimeout(resolve,10000);})));}Promise.all([waitImages(),document.fonts&&document.fonts.ready?document.fonts.ready:Promise.resolve()]).then(()=>{fit();setTimeout(fit,300);});window.addEventListener('resize',fit);})();<\\/script>
+<style id="pointsStudentLanguageStyles">
+#pointsLanguageToggle{position:fixed;top:12px;left:12px;z-index:1000000;border:0;border-radius:999px;padding:10px 16px;background:linear-gradient(135deg,#1e3a8a,#6d28d9);color:#fff;font-weight:900;font-size:14px;box-shadow:0 5px 16px #1e3a8a44;cursor:pointer}
+html[dir="ltr"] body{text-align:left}
+html[dir="ltr"] #studentPortal{text-align:left}
+html[dir="ltr"] #studentPortal .section,#studentPortal [data-language-neutral="true"]{text-align:inherit}
+html[dir="ltr"] #myHomeworkResults,html[dir="ltr"] #studentHomeworkHonorBoard,html[dir="ltr"] #dailyChallengeContent,html[dir="ltr"] #questionHunterContent{ text-align:left!important;direction:ltr!important}
+@media(max-width:600px){#pointsLanguageToggle{top:8px;left:8px;padding:9px 13px;font-size:13px}.header{padding-top:54px}}
+</style>
+<script id="pointsStudentLanguageEngine">
+(function(){
+'use strict';
+const KEY='points_student_language';
+const translations={
+'بوابة الطالب':'Student Portal','بيانات الطالب':'Student Information','Select your class:':'Select your class:',
+'افتح رابط ورقة العمل من المعلم لتحميل صفك':'Open the worksheet link from your teacher to load your class',
+'اسمك:':'Your Name:','-- Select a class first --':'-- Select a class first --',
+'الرقم السري الخاص بك (4 أرقام):':'Your PIN (4 digits):','أدخل الرقم السري المخصص لك':'Enter your assigned PIN',
+'جاري تحميل الورقة...':'Loading worksheet...','تعذر التحميل':'Loading failed',
+'عرض نقاط واجباتي':'View My Homework Points','🏅 View My Homework Points':'🏅 View My Homework Points',
+'🏆 Homework Points Honor Board':'🏆 Homework Points Honor Board','👑 Golden Question':'👑 Golden Question',
+'🔥 Daily Challenge — Earn More Points':'🔥 Daily Challenge — Earn More Points','🎮 العب واكسب':'🎮 Play and Earn',
+'🎖️ شهادات تقدير الواجبات المنزلية':'🎖️ Homework Achievement Certificates',
+'تحدي اليوم':'Daily Challenge','صائد الأسئلة':'Question Hunter','Close':'Close','إغلاق ✕':'Close ✕',
+'إغلاق':'Close','إرسال الإجابات':'Submit Answers','✅ Submit Answers':'✅ Submit Answers',
+'⏳ الوقت المتبقي:':'⏳ Time Remaining:','تقرير نتيجة الملزمة الإثرائية':'Enrichment Worksheet Results',
+'أحسنت! لقد أنهيت حل الملزمة بنجاح':'Well done! You have successfully completed the worksheet',
+'نتيجتك النهائية':'Your Final Result','اسم الطالب':'Student Name','الصف والشعبة':'Class',
+'تاريخ التسليم':'Submission Date','درجتك النهائية':'Your Final Score','جارٍ تحميل النتيجة...':'Loading your result...',
+'يرجى الانتظار':'Please wait','⏳ جارٍ التحقق من تسجيل النقاط في رصيدك...':'⏳ Checking that your points have been added...',
+'استمر في الاجتهاد والمثابرة، ونتمنى لك مزيدًا من التفوق والنجاح 🌟':'Keep working hard! We wish you continued progress and success 🌟',
+'العودة إلى بوابة الطالب':'Back to Student Portal','Click “Load Challenge” to see today\'s question.':'Click “Load Challenge” to see today\'s question.',
+'اختر الصف والاسم وأدخل الرقم السري الصحيح المكوّن من أربعة أرقام.':'Select your class and name, then enter your correct four-digit PIN.',
+'لم تصل بعد إلى الحد الأدنى للحصول على شهادة.':'You have not yet reached the minimum points required for a certificate.',
+'نقاط واجباتك الحالية:':'Your current homework points:','نقطة.':'points.',
+'🎉 تم إصدار شهاداتك بنجاح':'🎉 Your certificates have been issued successfully',
+'عدد الواجبات المعتمدة:':'Approved assignments:','نقاط الواجبات:':'Homework points:',
+'يمكنك طباعة الشهادات أو حفظها بصيغة PDF، ثم إحضارها للمعلم للتوقيع والختم الشخصي.':'You can print or save your certificates as PDF, then bring them to your teacher for a signature and personal stamp.',
+'🎓 عرض الشهادة وحفظها أو مشاركتها':'🎓 View, Save or Share Certificate',
+'لم يؤكد الخادم إصدار الشهادات.':'The server did not confirm certificate issuance.',
+'تعذر إصدار الشهادات:':'Could not issue certificates:',
+'توقيع المعلم وختمه الشخصي':'Teacher Signature and Personal Stamp','إدارة المدرسة':'School Administration',
+'تاريخ الإصدار:':'Issue Date:','كود التحقق لهذه الشهادة':'Certificate Verification Code',
+'تُمنح هذه الشهادة بكل فخر إلى الطالب':'This certificate is proudly awarded to',
+'الصف:':'Class:','⭐ نقاط الواجبات:':'⭐ Homework Points:','📚 عدد الواجبات المعتمدة:':'📚 Approved Assignments:',
+'صدرت إلكترونياً من موقع بوينت التعليمي (POINTS) — منصة النقاط والتحفيز التعليمي':'Issued electronically by POINTS Educational Platform',
+'✨ بالعلم والاجتهاد نرتقي ✨':'✨ Through knowledge and hard work, we rise ✨',
+'معلم المادة':'Subject Teacher','شهادة تقدير':'Certificate of Achievement',
+'معاينة شهادة الطالب - POINTS':'Student Certificate Preview - POINTS',
+'شهادات الطالب - POINTS':'Student Certificates - POINTS',
+'📤 مشاركة / حفظ PDF':'📤 Share / Save PDF','🖨️ طباعة':'🖨️ Print','✕ إغلاق':'✕ Close',
+'للمشاركة على الهاتف: اختر «مشاركة» من شاشة الطباعة ثم WhatsApp':'To share on mobile: choose Share from the print screen, then WhatsApp',
+'تعذر تحميل مكتبة تجهيز الشهادة':'Could not load certificate library',
+'تعذر تحميل مكتبة تجهيز الشهادة. تحقق من اتصال الإنترنت ثم أعد المحاولة.':'Could not load the certificate library. Check your internet connection and try again.',
+'لم تكتمل تهيئة مكتبة PDF.':'The PDF library could not be initialized.',
+'تعذر تجهيز أو مشاركة الشهادة:':'Could not prepare or share the certificate:',
+'تم تجهيز الشهادة في ملف PDF مطابق لتصميم العرض. افتح الملف ثم اختر مشاركة لإرساله عبر WhatsApp.':'The certificate PDF is ready. Open the file and choose Share to send it via WhatsApp.',
+'لم يتم العثور على الشهادة في نافذة العرض. أغلق النافذة وافتح الشهادة من جديد.':'Certificate not found in the preview. Close the window and reopen it.',
+'الشهادة غير ظاهرة حاليًا. أعد فتح نافذة العرض ثم حاول مرة أخرى.':'The certificate is not currently visible. Reopen the preview and try again.',
+'تعذر تصوير الشهادة.':'Could not capture the certificate.',
+'لم يسمح المتصفح بفتح معاينة الشهادة. اسمح بفتح النوافذ لهذا الموقع ثم أعد المحاولة.':'Your browser blocked the certificate preview. Allow pop-ups for this site and try again.',
+'لم يسمح المتصفح بفتح صفحة الشهادة. اسمح بفتح النوافذ لهذا الموقع ثم أعد المحاولة.':'Your browser blocked the certificate page. Allow pop-ups for this site and try again.',
+'تعذر تحميل رمز QR. تحقق من اتصال الإنترنت ثم أعد المحاولة.':'Could not load the QR code. Check your internet connection and try again.',
+'تعذر فتح نافذة الطباعة. حاول فتح الشهادة في المتصفح ثم اختر طباعة أو حفظ PDF.':'Could not open the print window. Open the certificate in your browser and choose Print or Save as PDF.'
+};
+const reverse=Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
+let lang=localStorage.getItem(KEY)==='en'?'en':'ar';
+function containsArabic(s){return /[\u0600-\u06FF]/.test(s||'');}
+function translateText(node){
+ if(!node||node.nodeType!==3)return;
+ const raw=node.nodeValue;
+ if(lang==='en'){
+   if(containsArabic(raw)){if(!node.__pointsArabicOriginal)node.__pointsArabicOriginal=raw;let out=raw.trim();
+     if(translations[out])node.nodeValue=raw.replace(out,translations[out]);
+     else {let changed=raw;for(const [a,b] of Object.entries(translations)){if(changed.includes(a))changed=changed.split(a).join(b);}if(changed!==raw)node.nodeValue=changed;}
+   }
+ }else if(node.__pointsArabicOriginal){node.nodeValue=node.__pointsArabicOriginal;delete node.__pointsArabicOriginal;}
+}
+function translateElement(el){
+ if(!el||el.nodeType!==1)return;
+ const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+ let n;while((n=walker.nextNode()))translateText(n);
+ ['placeholder','title','aria-label','alt'].forEach(attr=>{
+  if(!el.hasAttribute(attr))return;
+  const val=el.getAttribute(attr);
+  if(lang==='en'){
+   if(containsArabic(val)){if(!el.hasAttribute('data-points-ar-'+attr))el.setAttribute('data-points-ar-'+attr,val);
+    let next=translations[val]||val;for(const [a,b] of Object.entries(translations))if(next.includes(a))next=next.split(a).join(b);el.setAttribute(attr,next);}
+  }else if(el.hasAttribute('data-points-ar-'+attr)){el.setAttribute(attr,el.getAttribute('data-points-ar-'+attr));el.removeAttribute('data-points-ar-'+attr);}
+ });
+}
+function applyLanguage(){
+ document.documentElement.lang=lang;document.documentElement.dir=lang==='en'?'ltr':'rtl';
+ document.body.classList.toggle('points-student-en',lang==='en');
+ document.title=lang==='en'?'POINTS | Student Portal':'POINTS | بوابة الطالب';
+ const button=document.getElementById('pointsLanguageToggle');
+ if(button){button.textContent=lang==='en'?'العربية':'English';button.setAttribute('aria-label',lang==='en'?'Switch to Arabic':'Switch to English');}
+ translateElement(document.body);
+}
+function setLanguage(next){lang=next;localStorage.setItem(KEY,lang);applyLanguage();}
+function init(){
+ if(!document.getElementById('pointsLanguageToggle')){
+  const b=document.createElement('button');b.id='pointsLanguageToggle';b.type='button';b.textContent='English';b.onclick=()=>setLanguage(lang==='ar'?'en':'ar');b.setAttribute('aria-label','Switch language');document.body.appendChild(b);
+ }
+ applyLanguage();
+ const observer=new MutationObserver(records=>{for(const rec of records){if(rec.type==='characterData')translateText(rec.target);else rec.addedNodes.forEach(n=>{if(n.nodeType===3)translateText(n);else if(n.nodeType===1)translateElement(n);});}});
+ observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+ window.setPointsStudentLanguage=setLanguage;
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+})();
+</script>
+
+</body></html>");
  previewWindow.document.close();
 }async function loadHomeworkPdfLibrary(){
  if(window.html2canvas&&window.jspdf?.jsPDF)return;
