@@ -2099,7 +2099,14 @@ const translations={
 'لم يسمح المتصفح بفتح معاينة الشهادة. اسمح بفتح النوافذ لهذا الموقع ثم أعد المحاولة.':'Your browser blocked the certificate preview. Allow pop-ups for this site and try again.',
 'لم يسمح المتصفح بفتح صفحة الشهادة. اسمح بفتح النوافذ لهذا الموقع ثم أعد المحاولة.':'Your browser blocked the certificate page. Allow pop-ups for this site and try again.',
 'تعذر تحميل رمز QR. تحقق من اتصال الإنترنت ثم أعد المحاولة.':'Could not load the QR code. Check your internet connection and try again.',
-'تعذر فتح نافذة الطباعة. حاول فتح الشهادة في المتصفح ثم اختر طباعة أو حفظ PDF.':'Could not open the print window. Open the certificate in your browser and choose Print or Save as PDF.'
+'تعذر فتح نافذة الطباعة. حاول فتح الشهادة في المتصفح ثم اختر طباعة أو حفظ PDF.':'Could not open the print window. Open the certificate in your browser and choose Print or Save as PDF.',
+'وقت الراحة والمرح!':'Time to Relax and Have Fun!',
+'إجازة سعيدة يا أبطالنا! 💙':'Have a Wonderful Break, Our Heroes! 💙',
+'طلابي الأعزاء،':'My Dear Students,',
+'اليوم إجازة لكم؛ لا يوجد واجب ولا تحدٍّ ولا سؤال ذهبي ولا ألعاب مطلوبة منكم. استمتعوا بوقتكم، وارتاحوا، واقضوا عطلة جميلة مع أسرتكم. نلقاكم بكل نشاط وحماس يوم الأحد بإذن الله!':'Today is your day off! No homework, challenges, Golden Questions, or games are required. Enjoy your time, relax, and have a wonderful break with your family. We look forward to seeing you on Sunday, full of energy and enthusiasm, God willing!',
+'استمتعوا بعطلتكم، العبوا، اقرأوا، وابتسموا كثيرًا 😊':'Enjoy your break, play, read, and smile a lot! 😊',
+'ننتظركم يوم الأحد بكل نشاط وحماس! 🚀':'We look forward to seeing you on Sunday, full of energy and enthusiasm! 🚀',
+'شكرًا يا أستاذي 💚':'Thank you, Teacher! 💚'
 };
 const reverse=Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
 let lang=localStorage.getItem(KEY)==='en'?'en':'ar';
@@ -2133,6 +2140,8 @@ function applyLanguage(){
  document.title=lang==='en'?'POINTS | Student Portal':'POINTS | بوابة الطالب';
  const button=document.getElementById('pointsLanguageToggle');
  if(button){button.textContent=lang==='en'?'العربية':'English';button.setAttribute('aria-label',lang==='en'?'Switch to Arabic':'Switch to English');}
+ const holidayCard=document.querySelector('#studentHolidayModal .student-holiday-card');
+ if(holidayCard)holidayCard.setAttribute('dir',lang==='en'?'ltr':'rtl');
  translateElement(document.body);
 }
 function setLanguage(next){lang=next;localStorage.setItem(KEY,lang);applyLanguage();}
