@@ -132,18 +132,17 @@ body{margin:0;background:linear-gradient(135deg,#dbeafe,#c7d2fe);padding:14px;mi
 .homework-certificate .hc-footer{display:flex;justify-content:space-around;gap:12mm;width:100%;margin:5mm 0 0;text-align:center}
 .homework-certificate .hc-sign{width:42%;padding-top:3mm;border-top:1px solid #64748b;font-size:13px;font-weight:900;line-height:1.6}.homework-certificate .hc-signature-image{display:block;width:auto;max-width:34mm;height:auto;max-height:12mm;object-fit:contain;margin:1mm auto 0}
 
-/* معاينة الشهادة على الهاتف مع الحفاظ على مقاسها الأصلي */
-#homeworkCertificateMobilePreview{position:fixed;inset:0;z-index:9999999;direction:rtl}
-#homeworkCertificateMobilePreview .hcm-backdrop{position:absolute;inset:0;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;padding:10px}
-#homeworkCertificateMobilePreview .hcm-panel{width:min(100%,1100px);max-height:96vh;overflow:auto;background:#f1f5f9;border-radius:16px;padding:10px}
-#homeworkCertificateMobilePreview .hcm-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:#f1f5f9;padding:4px}
+/* معاينة مستقلة بملء الشاشة مع إظهار الشهادة كاملة دون قص */
+#homeworkCertificateMobilePreview{position:fixed;inset:0;z-index:9999999;direction:rtl;background:#0f172a;overflow:hidden}
+#homeworkCertificateMobilePreview .hcm-backdrop{position:absolute;inset:0;background:#0f172a;display:block;padding:0}
+#homeworkCertificateMobilePreview .hcm-panel{width:100%;height:100%;max-height:none;box-sizing:border-box;overflow:hidden;background:#f1f5f9;border-radius:0;padding:8px;display:flex;flex-direction:column}
+#homeworkCertificateMobilePreview .hcm-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;flex:0 0 auto;position:relative;z-index:5;background:#f1f5f9;padding:4px}
 #homeworkCertificateMobilePreview .hcm-actions button{border:0;border-radius:10px;padding:12px 15px;background:#1d4ed8;color:#fff;font-weight:900;font-size:15px}
 #homeworkCertificateMobilePreview .hcm-actions button:disabled{opacity:.6}
-#homeworkCertificateMobilePreview .hcm-hint{text-align:center;color:#334155;font-size:13px;font-weight:bold;padding:7px}
-#homeworkCertificateMobilePreview .hcm-viewport{width:100%;overflow:auto;min-height:80px;background:#e2e8f0;border-radius:10px;padding:8px;touch-action:pan-x pan-y}
-#homeworkCertificateMobilePreview .hcm-stage{width:297mm;transform-origin:top left}
-#homeworkCertificateMobilePreview .hcm-stage{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;min-height:190mm!important}
-#homeworkCertificateMobilePreview .homework-certificate{width:297mm!important;height:190mm!important;min-height:190mm!important;max-height:190mm!important;flex:none!important}
+#homeworkCertificateMobilePreview .hcm-hint{text-align:center;color:#334155;font-size:13px;font-weight:bold;padding:7px;flex:0 0 auto}
+#homeworkCertificateMobilePreview .hcm-viewport{width:100%;flex:1 1 auto;min-height:0;overflow:auto;background:#cbd5e1;border-radius:10px;padding:10px;touch-action:pan-x pan-y;overscroll-behavior:contain}
+#homeworkCertificateMobilePreview .hcm-stage{width:297mm;transform:none!important;transform-origin:top left;display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;min-height:190mm!important}
+#homeworkCertificateMobilePreview .homework-certificate{box-sizing:border-box!important;width:297mm!important;height:auto!important;min-height:190mm!important;max-height:none!important;overflow:visible!important;flex:none!important;margin:0!important}
 @media print{
  @page{size:A4 landscape;margin:0}
  html,body{width:297mm!important;height:210mm!important;min-height:210mm!important;max-height:210mm!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
@@ -1748,12 +1747,14 @@ async function showHomeworkCertificates(){
  modal.innerHTML="<div class='hcm-backdrop'><section class='hcm-panel' role='dialog' aria-modal='true' aria-label='معاينة شهادة الطالب'><div class='hcm-actions'><button type='button' onclick='downloadOrShareHomeworkCertificates()'>📄 حفظ PDF / مشاركة</button><button type='button' onclick='printMyHomeworkCertificates()'>🖨️ طباعة</button><button type='button' onclick='this.closest(\"#homeworkCertificateMobilePreview\").remove()'>✕ إغلاق</button></div><div class='hcm-hint'>يمكنك تكبير الشهادة بإصبعين، أو حفظها ومشاركتها مباشرة من هاتفك</div><div class='hcm-viewport'><div class='hcm-stage'>"+area.innerHTML+"</div></div></section></div>";
  const stage=modal.querySelector(".hcm-stage"),view=modal.querySelector(".hcm-viewport"),card=stage?.querySelector(".homework-certificate");
  if(card&&view){
-  const fit=()=>{const w=card.offsetWidth||1122,h=card.offsetHeight||720;const scale=Math.min(1,(view.clientWidth-16)/w);stage.style.transform="scale("+scale+")";stage.style.transformOrigin="top left";view.style.height=(h*scale+20)+"px";};
   const imgs=Array.from(card.querySelectorAll("img"));
-  await Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});setTimeout(resolve,8000);})));
-  fit();setTimeout(fit,250);window.addEventListener("resize",fit,{once:true});
+  await Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});setTimeout(resolve,10000);})));
+  stage.style.transform="none";
+  card.style.height="auto";card.style.maxHeight="none";card.style.overflow="visible";
+  view.scrollTop=0;view.scrollLeft=0;
  }
- modal.scrollIntoView({behavior:"smooth",block:"start"});
+ document.body.style.overflow="hidden";
+ modal.querySelector(".hcm-actions button:last-child")?.addEventListener("click",()=>{document.body.style.overflow="";},{once:true});
 }
 async function loadHomeworkPdfLibrary(){
  if(window.html2canvas&&window.jspdf?.jsPDF)return;
