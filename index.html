@@ -207,6 +207,8 @@ body{margin:0;background:linear-gradient(135deg,#dbeafe,#c7d2fe);padding:14px;mi
   <div id="questionHunterAvailabilityMsg" style="display:none;margin-top:8px;padding:10px;border-radius:10px;background:#eff6ff;color:#1e40af;font-size:13px;text-align:center;line-height:1.7"></div>
     <div id="myHomeworkResults" style="display:none;margin-top:14px;padding:12px;border-radius:10px;background:#ecfeff;text-align:right"></div>
   <button type="button" class="action-btn" onclick="showPublicHomeworkCertificates()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#7c3aed,#db2777);color:white">🎖️ شهادات تقدير الواجبات المنزلية</button>
+  <button type="button" class="action-btn" onclick="togglePublicHomeworkTierInfo()" style="width:100%;margin-top:8px;background:linear-gradient(135deg,#0f766e,#0891b2);color:white">ℹ️ معلومات عن التكريم</button>
+  <div id="publicHomeworkTierInfo" style="display:none;margin-top:10px;padding:14px;border:2px solid #99f6e4;border-radius:14px;background:linear-gradient(135deg,#ecfeff,#f0fdfa);text-align:right;line-height:1.9;color:#134e4a"></div>
   <div id="publicHomeworkCertificates" style="display:none;margin-top:14px;padding:16px;border:2px solid #c4b5fd;border-radius:16px;background:linear-gradient(135deg,#faf5ff,#fff7ed);text-align:right"></div>
   <div id="issuedHomeworkCertificates" style="display:none;margin-top:14px"></div>
  </div>
@@ -1746,6 +1748,14 @@ async function showPublicHomeworkCertificates(){
   "<button type='button' class='action-btn primary' onclick='issueMyHomeworkCertificates()' style='width:100%;margin-top:12px'>🔐 إصدار شهاداتي الخاصة</button><div style='font-size:13px;color:#475569;margin-top:8px'>أدخل الصف والاسم والرقم السري في بيانات الطالب أعلاه أولًا.</div>";
  }catch(e){box.innerHTML="<b style='color:#b91c1c'>تعذر تحميل القائمة: "+safeStudentResult(e.message||e)+"</b>";}
 }
+function togglePublicHomeworkTierInfo(){
+ const panel=document.getElementById("publicHomeworkTierInfo");if(!panel)return;
+ if(panel.style.display==="none"||!panel.style.display){
+  const tiers=[["الطالب المبتدئ",1000],["الطالب النشيط",2000],["الطالب المتميز",3000],["الطالب المجتهد",4000],["الطالب المتفوق",5000],["الطالب المبدع",6000],["الطالب الأسطوري",7000],["الطالب مرتفع الأداء",8000],["الطالب عالي الأداء",9000],["الطالب المثالي",10000]];
+  panel.innerHTML="<b>🏆 مستويات التكريم العشرة</b><br>"+tiers.map(t=>t[1].toLocaleString("ar-QA")+" نقطة: "+t[0]).join("<br>")+"<br><br><b>🎉 ماذا يحدث عند إكمال المستويات العشرة؟</b><br>اطبع شهاداتك العشر في المنزل، وأحضرها إلى المعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم يتم تكريمك أمام زملائك.<br><br><b>ملاحظة:</b> شارة «بطل بوينتس» احتفالية، وليست شهادة حادية عشرة.";
+  panel.style.display="block";
+ }else panel.style.display="none";
+}
 async function issueMyHomeworkCertificates(){
  const cls=document.getElementById("stClass")?.value||"",name=document.getElementById("stName")?.value||"",pin=(document.getElementById("stPin")?.value||"").trim();
  const box=document.getElementById("issuedHomeworkCertificates");box.style.display="block";box.innerHTML="<div style='padding:12px'>⏳ جارٍ التحقق من بياناتك وإصدار الشهادات...</div>";
@@ -1768,7 +1778,7 @@ function showHomeworkTierJourney(points){
  const rows=tiers.map((t,i)=>{const done=total>=t[1],prev=i?tiers[i-1][1]:0,remaining=Math.max(0,t[1]-total),pct=Math.min(100,Math.max(0,((total-prev)/(t[1]-prev))*100));return "<div class='homework-tier-item "+(done?"done":next===t?"next":"")+"'><b>"+(done?"🏅":next===t?"🎯":"🔒")+" "+t[0]+"</b><div style='font-size:13px;color:#475569'>الهدف: "+t[1].toLocaleString("ar-QA")+" نقطة</div><div class='homework-tier-progress'><span style='width:"+pct+"%'></span></div><div style='font-size:13px;font-weight:800'>"+(done?"تم تحقيق هذا المستوى":next===t?"متبقي "+remaining.toLocaleString("ar-QA")+" نقطة":"لم يحن الوصول إليه بعد")+"</div></div>";}).join("");
  const championBadge=total>=10000?'<section class="points-champion-badge" role="status"><div class="points-champion-emblem">👑</div><div style="font-size:25px;color:#facc15">★ ★ ★ ★ ★ ★ ★ ★ ★ ★</div><h2 class="points-champion-title">🏆 بطل بوينتس</h2><p class="points-champion-subtitle">رحلة التميز اكتملت</p><div class="points-champion-stats">10 شهادات · 10 إنجازات · 10 خطوات نحو القمة</div><p class="points-champion-note">شارة احتفالية تكريمية — ليست شهادة حادية عشرة</p></section>':'';
 
- box.style.display="block";box.innerHTML="<section class='homework-tier-journey'><h3>🏆 رحلتك نحو مستويات التكريم العشرة</h3><p>رصيدك الحالي: <b>"+total.toLocaleString("ar-QA")+" نقطة واجبات</b></p>"+rows+championBadge+(next?"<p style='font-weight:900;color:#6d28d9'>باقي لك "+(next[1]-total).toLocaleString("ar-QA")+" نقطة للوصول إلى "+next[0]+"</p>":"<p style='font-weight:900;color:#15803d'>🎉 أكملت مستويات التكريم العشرة! اطبع شهاداتك وأحضرها للمعلم.</p>")+"<p style='font-size:13px;line-height:1.8'>بعد حصولك على الشهادات العشر: اطبعها في المنزل، وأحضرها للمعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم سيتم تكريمك أمام زملائك.</p></section><button class='action-btn' type='button' onclick='toggleHomeworkTierInfo()' style='width:100%;margin-top:10px;background:#0f766e;color:#fff'>ℹ️ معلومات عن مستويات التكريم</button><div id='homeworkTierInfo' style='display:none;margin-top:10px;padding:12px;border-radius:12px;background:#ecfeff;line-height:1.9;color:#164e63'><b>المستويات العشرة:</b><br>1,000 نقطة: الطالب المبتدئ.<br>2,000 نقطة: الطالب النشيط.<br>3,000 نقطة: الطالب المتميز.<br>4,000 نقطة: الطالب المجتهد.<br>5,000 نقطة: الطالب المتفوق.<br>6,000 نقطة: الطالب المبدع.<br>7,000 نقطة: الطالب الأسطوري.<br>8,000 نقطة: الطالب مرتفع الأداء.<br>9,000 نقطة: الطالب عالي الأداء.<br>10,000 نقطة: الطالب المثالي.<br><br><b>كيف يتم التكريم؟</b><br>عند إكمال الشهادات العشر، اطبعها في المنزل وأحضرها إلى المعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم يتم تكريمك أمام زملائك.</div>";
+ box.style.display="block";box.innerHTML="<section class='homework-tier-journey'><h3>🏆 رحلتك نحو مستويات التكريم العشرة</h3><p>رصيدك الحالي: <b>"+total.toLocaleString("ar-QA")+" نقطة واجبات</b></p>"+rows+championBadge+(next?"<p style='font-weight:900;color:#6d28d9'>باقي لك "+(next[1]-total).toLocaleString("ar-QA")+" نقطة للوصول إلى "+next[0]+"</p>":"<p style='font-weight:900;color:#15803d'>🎉 أكملت مستويات التكريم العشرة! اطبع شهاداتك وأحضرها للمعلم.</p>")+"<p style='font-size:13px;line-height:1.8'>بعد حصولك على الشهادات العشر: اطبعها في المنزل، وأحضرها للمعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم سيتم تكريمك أمام زملائك.</p></section>";
 }
 function toggleHomeworkTierInfo(){const panel=document.getElementById("homeworkTierInfo");if(panel)panel.style.display=panel.style.display==="none"?"block":"none";}
 
@@ -2162,6 +2172,37 @@ const translations={
 'ننتظركم يوم الأحد بكل نشاط وحماس! 🚀':'We look forward to seeing you on Sunday, full of energy and enthusiasm! 🚀',
 'شكرًا يا أستاذي 💚':'Thank you, Teacher! 💚'
 };
+Object.assign(translations,{
+'ℹ️ معلومات عن التكريم':'ℹ️ About the Awards','🏆 مستويات التكريم العشرة':'🏆 The Ten Award Levels',
+'🎉 ماذا يحدث عند إكمال المستويات العشرة؟':'🎉 What happens when you complete all ten levels?',
+'اطبع شهاداتك العشر في المنزل، وأحضرها إلى المعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم يتم تكريمك أمام زملائك.':'Print your ten certificates at home and bring them to your teacher at school for the official stamps and signatures. You will then be honored in front of your classmates.',
+'ملاحظة: شارة «بطل بوينتس» احتفالية، وليست شهادة حادية عشرة.':'Note: The “Points Champion” badge is a celebration badge, not an eleventh certificate.',
+'الطالب المبتدئ':'Beginner Student','الطالب النشيط':'Active Student','الطالب المتميز':'Distinguished Student','الطالب المجتهد':'Hardworking Student','الطالب المتفوق':'High-Achieving Student','الطالب المبدع':'Creative Student','الطالب الأسطوري':'Legendary Student','الطالب مرتفع الأداء':'High-Performing Student','الطالب عالي الأداء':'Top-Performing Student','الطالب المثالي':'Ideal Student',
+'🏆 رحلتك نحو مستويات التكريم العشرة':'🏆 Your Journey Through the Ten Award Levels','رصيدك الحالي:':'Your current balance:','نقطة واجبات':'homework points','الهدف: ':'Target: ','تم تحقيق هذا المستوى':'Level achieved','متبقي ':'Remaining: ','لم يحن الوصول إليه بعد':'Not reached yet','باقي لك ':'You need ',' نقطة للوصول إلى ':' more points to reach ',
+'🎉 أكملت مستويات التكريم العشرة! اطبع شهاداتك وأحضرها للمعلم.':'🎉 You have completed all ten award levels! Print your certificates and bring them to your teacher.',
+'بعد حصولك على الشهادات العشر: اطبعها في المنزل، وأحضرها للمعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم سيتم تكريمك أمام زملائك.':'After earning all ten certificates, print them at home and bring them to your teacher at school for stamps and signatures. You will then be honored in front of your classmates.',
+'🏆 بطل بوينتس':'🏆 Points Champion','رحلة التميز اكتملت':'Your Journey to Excellence Is Complete','10 شهادات · 10 إنجازات · 10 خطوات نحو القمة':'10 Certificates · 10 Achievements · 10 Steps to the Top','شارة احتفالية تكريمية — ليست شهادة حادية عشرة':'A celebratory award badge — not an eleventh certificate',
+'عرض مستويات التكريم العشرة وتقدمي':'View My Progress Through the Ten Award Levels','🌱 رحلتك نحو أول شهادة':'🌱 Your Journey to Your First Certificate',
+'لم تصل بعد إلى الحد الأدنى للحصول على شهادة. واصل الاجتهاد، فكل نقطة تقرّبك من هدفك.':'You have not yet reached the minimum points for a certificate. Keep working hard; every point brings you closer to your goal.',
+'نقاط واجباتك الحالية:':'Your current homework points:','🎉 تم إصدار شهاداتك بنجاح':'🎉 Your Certificates Have Been Issued Successfully',
+'يمكنك طباعة الشهادات عند استحقاقها، وإحضارها للمعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم يتم تكريمك أمام زملائك.':'When eligible, print your certificates and bring them to your teacher at school for stamps and signatures. You will then be honored in front of your classmates.',
+'🏆 عرض مستويات التكريم العشرة وتقدمي':'🏆 View My Progress Through the Ten Award Levels','🎓 عرض الشهادة وحفظها أو مشاركتها':'🎓 View, Save or Share Certificate',
+'موقع بوينت التعليمي (POINTS)':'POINTS Educational Website','منصة النقاط والتحفيز التعليمي':'Points and Educational Motivation Platform','🏆 شهادة تقدير 🏆':'🏆 Certificate of Achievement 🏆','تُمنح هذه الشهادة بكل فخر إلى الطالب':'This certificate is proudly presented to',
+'الصف: ':'Class: ','⭐ نقاط الواجبات: ':'⭐ Homework Points: ','📚 عدد الواجبات المعتمدة: ':'📚 Approved Assignments: ','تاريخ الإصدار: ':'Issue Date: ','كود التحقق لهذه الشهادة':'Certificate Verification Code',
+'إدارة المدرسة':'School Administration','معلم المادة':'Subject Teacher','معلم اللغة الإنجليزية':'English Teacher','✨ بالعلم والاجتهاد نرتقي ✨':'✨ Through Knowledge and Hard Work, We Rise ✨',
+'صدرت إلكترونياً من موقع بوينت التعليمي (POINTS) — منصة النقاط والتحفيز التعليمي':'Issued electronically by the POINTS Educational Website — Points and Educational Motivation Platform',
+'المعلم':'Teacher','المادة':'Subject','السادس 2':'Grade 6 - Class 2','السادس 4':'Grade 6 - Class 4','السادس 6':'Grade 6 - Class 6',
+'كل إنجاز عظيم يبدأ بخطوة؛ واصِل التعلم والمحاولة، فهذه بداية طريقك نحو التميز.':'Every great achievement begins with a single step. Keep learning and trying; this is the beginning of your journey toward excellence.',
+'حماسك ومشاركتك المستمرة يصنعان فرقًا؛ حافظ على نشاطك واجعل كل واجب فرصة جديدة للنجاح.':'Your enthusiasm and continuous participation make a difference. Stay active and make every assignment a new opportunity for success.',
+'تميزك ثمرة اجتهادك وانتظامك؛ استمر في تقديم أفضل ما لديك، فالقمة تليق بالمثابرين.':'Your excellence is the result of hard work and consistency. Keep doing your best; the summit belongs to those who persevere.',
+'خطواتك الثابتة وجهدك الواضح يستحقان التقدير؛ لا تتوقف عن السعي، فكل جهد يقربك من هدفك.':'Your steady progress and visible effort deserve recognition. Keep striving; every effort brings you closer to your goal.',
+'تفوقك دليل على عزيمتك وإصرارك؛ اجعل نجاح اليوم دافعًا لإنجاز أكبر غدًا.':'Your achievement reflects your determination and persistence. Let today’s success inspire even greater accomplishments tomorrow.',
+'بفكرك المبدع وروحك الطموحة تصنع إنجازًا مختلفًا؛ واصل الابتكار والتألق.':'Your creative thinking and ambitious spirit make your achievements stand out. Keep innovating and shining.',
+'إنجاز استثنائي يروي قصة عزيمة لا تعرف المستحيل؛ لقد صنعت لنفسك مكانًا بين أصحاب الهمم العالية.':'An extraordinary achievement tells the story of determination that knows no limits. You have earned your place among the most ambitious.',
+'أداؤك يرتفع بثبات، ونتائجك تعكس التزامًا مميزًا؛ حافظ على هذا المستوى وواصل التقدم.':'Your performance continues to improve, and your results reflect outstanding commitment. Maintain this level and keep moving forward.',
+'أنت نموذج للأداء العالي والإنجاز المتواصل؛ بقيت خطوة واحدة نحو قمة التكريم.':'You are a model of outstanding performance and continuous achievement. Just one step remains to reach the highest honor.',
+'بلغت قمة الإنجاز بجدك والتزامك؛ أنت قدوة في الاجتهاد والمثابرة وتستحق أرفع درجات التكريم.':'You have reached the pinnacle of achievement through hard work and commitment. You are a role model of diligence and perseverance and deserve the highest recognition.'
+});
 const reverse=Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
 let lang=localStorage.getItem(KEY)==='en'?'en':'ar';
 function containsArabic(s){return /[\u0600-\u06FF]/.test(s||'');}
@@ -2216,7 +2257,7 @@ function init(){
  applyLanguage();
  const observer=new MutationObserver(records=>{for(const rec of records){if(rec.type==='characterData')translateText(rec.target);else rec.addedNodes.forEach(n=>{if(n.nodeType===3)translateText(n);else if(n.nodeType===1)translateElement(n);});}});
  observer.observe(document.body,{subtree:true,childList:true,characterData:true});
- window.setPointsStudentLanguage=setLanguage;
+ window.setPointsStudentLanguage=setLanguage;window.getPointsStudentLanguage=()=>lang;
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
