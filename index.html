@@ -1734,20 +1734,21 @@ if ('serviceWorker' in navigator) {
  
 
 async function showPublicHomeworkCertificates(){
- const box=document.getElementById("publicHomeworkCertificates");
- box.style.display="block";box.innerHTML="<div style='text-align:center;padding:14px'>⏳ جارٍ تحميل قائمة الطلاب المكرمين...</div>";
+ const en=window.getPointsStudentLanguage?.()==="en",tr=(ar,eng)=>en?eng:ar,fmt=n=>Number(n||0).toLocaleString(en?"en-US":"ar-QA");
+ const box=document.getElementById("publicHomeworkCertificates");box.style.display="block";box.dir=en?"ltr":"rtl";box.style.textAlign=en?"left":"right";
+ box.innerHTML="<div style='text-align:center;padding:14px'>⏳ "+tr("جارٍ تحميل قائمة الطلاب المكرمين...","Loading the award recipients...")+"</div>";
  try{
   const call=firebase.app().functions("us-central1").httpsCallable("getPublicHomeworkCertificateHonors");
   const worksheetId=String(new URLSearchParams(window.location.search).get("id")||"").trim();
-  if(!worksheetId)throw new Error("افتح رابط ورقة العمل المرسل من المعلم أولاً.");
+  if(!worksheetId)throw new Error(tr("افتح رابط ورقة العمل المرسل من المعلم أولاً.","Please open the worksheet link provided by your teacher first."));
   const response=await call({worksheetId}),data=response.data||{};
-  if(data.success!==true)throw new Error("لم يؤكد الخادم تحميل القائمة.");
+  if(data.success!==true)throw new Error(tr("لم يؤكد الخادم تحميل القائمة.","The server could not confirm that the list was loaded."));
   const rows=Array.isArray(data.honors)?data.honors:[];
-  if(!rows.length){box.innerHTML="<h3 style='color:#6d28d9'>🎖️ شهادات تقدير الواجبات المنزلية</h3><p>لم يصل أي طالب إلى حدود التكريم حتى الآن. نتمنى للجميع التوفيق!</p>";return;}
-  box.innerHTML="<h3 style='color:#6d28d9;margin-top:0'>🎖️ الطلاب الذين حققوا مستويات التكريم</h3><p>هذه القائمة عامة للاطلاع، أما إصدار الشهادة فيتطلب بيانات الطالب ورقمه السري.</p>"+rows.map(st=>"<div class='homework-honor-row'><b>"+safeStudentResult(st.studentName)+"</b> — "+safeStudentResult(st.studentClass)+"<br><b style='color:#7c3aed'>"+Number(st.homeworkPoints||0).toLocaleString("ar-QA")+" نقطة واجبات</b><div style='margin-top:5px'>"+(st.certificates||[]).map(t=>"<span style='display:inline-block;margin:3px;padding:4px 8px;border-radius:15px;background:#fef3c7;color:#92400e;font-weight:bold'>🏅 "+safeStudentResult(t.title)+"</span>").join("")+"</div></div>").join("")+
-  "<button type='button' class='action-btn primary' onclick='issueMyHomeworkCertificates()' style='width:100%;margin-top:12px'>🔐 إصدار شهاداتي الخاصة</button><div style='font-size:13px;color:#475569;margin-top:8px'>أدخل الصف والاسم والرقم السري في بيانات الطالب أعلاه أولًا.</div>";
- }catch(e){box.innerHTML="<b style='color:#b91c1c'>تعذر تحميل القائمة: "+safeStudentResult(e.message||e)+"</b>";}
+  if(!rows.length){box.innerHTML="<h3 style='color:#6d28d9'>🎖️ "+tr("شهادات تقدير الواجبات المنزلية","Homework Achievement Certificates")+"</h3><p>"+tr("لم يصل أي طالب إلى حدود التكريم حتى الآن. نتمنى للجميع التوفيق!","No student has reached an award level yet. Best wishes to everyone!")+"</p>";return;}
+  box.innerHTML="<h3 style='color:#6d28d9;margin-top:0'>🏅 "+tr("الطلاب الذين حققوا مستويات التكريم","Students Who Have Reached Award Levels")+"</h3><p>"+tr("هذه القائمة عامة للاطلاع، أما إصدار الشهادة فيتطلب بيانات الطالب ورقمه السري.","This list is public. To issue your own certificates, enter your student information and PIN.")+"</p>"+rows.map(st=>"<div class='homework-honor-row' dir='"+(en?"ltr":"rtl")+"'><b>"+safeStudentResult(st.studentName)+"</b> — <bdi>"+safeStudentResult(st.studentClass)+"</bdi><br><b style='color:#7c3aed'>"+fmt(st.homeworkPoints)+(en?" homework points":" نقطة واجبات")+"</b><div style='margin-top:5px'>"+(st.certificates||[]).map(t=>"<span style='display:inline-block;margin:3px;padding:4px 8px;border-radius:15px;background:#fef3c7;color:#92400e;font-weight:bold'>🏅 "+safeStudentResult(en?(t.titleEn||t.title):t.title)+"</span>").join("")+"</div></div>").join("")+"<button type='button' class='action-btn primary' onclick='issueMyHomeworkCertificates()' style='width:100%;margin-top:12px'>🔐 "+tr("إصدار شهاداتي الخاصة","Issue My Certificates")+"</button><div style='font-size:13px;color:#475569;margin-top:8px'>"+tr("أدخل الصف والاسم والرقم السري في بيانات الطالب أعلاه أولًا.","First enter your class, name and PIN in the Student Information section above.")+"</div>";
+ }catch(e){box.innerHTML="<b style='color:#b91c1c'>"+tr("تعذر تحميل القائمة: ","Unable to load the list: ")+safeStudentResult(e.message||e)+"</b>";}
 }
+
 function togglePublicHomeworkTierInfo(){
  const panel=document.getElementById("publicHomeworkTierInfo");if(!panel)return;
  if(panel.style.display!=="none"&&panel.style.display){panel.style.display="none";return;}
