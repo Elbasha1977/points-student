@@ -200,6 +200,7 @@ body{margin:0;background:linear-gradient(135deg,#dbeafe,#c7d2fe);padding:14px;mi
   <input id="stPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="أدخل الرقم السري المخصص لك" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:18px;text-align:center;letter-spacing:8px;margin:10px 0 14px">
   <button id="stStartBtn" class="action-btn primary" onclick="startStudentWorksheet()" style="width:100%" disabled>⏳ جاري تحميل الورقة...</button>
   <button type="button" class="action-btn" onclick="showMyHomeworkResults()" style="width:100%;margin-top:10px;background:#0f766e;color:white">🏅 View My Homework Points</button>
+  <button type="button" class="action-btn" id="studentAwardCertificateVerifyBtn" onclick="openStudentAwardCertificateVerifier()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:white">🏅 التحقق من شهادات التقدير التي حصل عليها الطالب في الصف</button>
   <button type="button" class="action-btn" onclick="showStudentHomeworkHonorBoard()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#b45309,#f59e0b);color:white">🏆 Homework Points Honor Board</button>
   <button type="button" class="action-btn" onclick="openGoldenQuestion()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#b8860b,#facc15);color:#422006;font-size:18px;border:2px solid #fef3c7">👑 Golden Question</button>
   <button type="button" class="action-btn" onclick="openDailyChallenge()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#ea580c,#f59e0b);color:white">🔥 Daily Challenge — Earn More Points</button>
@@ -2200,6 +2201,7 @@ Object.assign(translations,{
 'أنت نموذج للأداء العالي والإنجاز المتواصل؛ بقيت خطوة واحدة نحو قمة التكريم.':'You are a model of outstanding performance and continuous achievement. Just one step remains to reach the highest honor.',
 'بلغت قمة الإنجاز بجدك والتزامك؛ أنت قدوة في الاجتهاد والمثابرة وتستحق أرفع درجات التكريم.':'You have reached the pinnacle of achievement through hard work and commitment. You are a role model of diligence and perseverance and deserve the highest recognition.'
 });
+Object.assign(translations,{'🏅 التحقق من شهادات التقدير التي حصل عليها الطالب في الصف':'🏅 Verify the Achievement Certificates You Received in Class','التحقق من شهادة التقدير':'Achievement Certificate Verification','أدخل رقم الشهادة أو امسح رمز QR':'Enter the certificate number or scan its QR code','رقم الشهادة':'Certificate Number','تحقق من الشهادة':'Verify Certificate','الشهادة أصلية ومسجلة في منصة POINTS':'This certificate is authentic and registered with POINTS','الشهادة غير موجودة في السجل الرسمي.':'This certificate was not found in the official registry.','اسم الطالب:':'Student name:','الصف:':'Class:','مستوى التكريم:':'Award level:','المدرسة:':'School:','تاريخ الإصدار:':'Issue date:','كود التحقق:':'Verification code:','جارٍ التحقق من الشهادة...':'Verifying certificate...','أدخل رقم الشهادة أولاً.':'Please enter a certificate number first.','تعذر التحقق من الشهادة.':'Unable to verify the certificate.'});
 const reverse=Object.fromEntries(Object.entries(translations).map(([a,b])=>[b,a]));
 let lang=localStorage.getItem(KEY)==='en'?'en':'ar';
 function containsArabic(s){return /[\u0600-\u06FF]/.test(s||'');}
@@ -2259,6 +2261,38 @@ function init(){
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
 </script>
+
+<script id="student-award-certificate-verifier">
+(function(){
+ const esc=window.safeStudentResult||function(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));};
+ function tr(ar,en){return window.getPointsStudentLanguage&&window.getPointsStudentLanguage()==='en'?en:ar;}
+ window.openStudentAwardCertificateVerifier=function(){
+  let modal=document.getElementById('studentAwardCertificateVerifier');
+  if(!modal){
+   modal=document.createElement('div');modal.id='studentAwardCertificateVerifier';
+   modal.style.cssText='position:fixed;inset:0;z-index:999999;background:#0f172abf;display:flex;align-items:center;justify-content:center;padding:16px';
+   modal.innerHTML='<section style="background:white;border-radius:18px;padding:22px;max-width:520px;width:100%;max-height:90vh;overflow:auto;color:#172554"><button type="button" id="studentAwardCertClose" style="float:left;border:0;background:#e2e8f0;border-radius:8px;padding:7px 11px">✕</button><h2 style="margin:8px 0 16px;color:#1d4ed8">'+tr('التحقق من شهادة التقدير','Achievement Certificate Verification')+'</h2><p>'+tr('أدخل رقم الشهادة أو امسح رمز QR','Enter the certificate number or scan its QR code')+'</p><label for="studentAwardCertCode">'+tr('رقم الشهادة','Certificate Number')+'</label><input id="studentAwardCertCode" autocomplete="off" inputmode="text" maxlength="12" style="width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;margin:8px 0 12px;text-align:center;letter-spacing:2px;text-transform:uppercase"><button type="button" id="studentAwardCertSubmit" style="width:100%;padding:12px;border:0;border-radius:10px;background:#1d4ed8;color:white;font-weight:bold">'+tr('تحقق من الشهادة','Verify Certificate')+'</button><div id="studentAwardCertResult" aria-live="polite" style="margin-top:14px"></div></section>';
+   document.body.appendChild(modal);
+   modal.querySelector('#studentAwardCertClose').onclick=()=>modal.remove();
+   modal.addEventListener('click',e=>{if(e.target===modal)modal.remove();});
+   modal.querySelector('#studentAwardCertSubmit').onclick=async()=>{
+    const code=modal.querySelector('#studentAwardCertCode').value.trim().toUpperCase(),out=modal.querySelector('#studentAwardCertResult');
+    if(!/^[A-F0-9]{12}$/.test(code)){out.textContent=tr('أدخل رقم الشهادة أولاً.','Please enter a valid 12-character certificate number.');return;}
+    out.textContent=tr('جارٍ التحقق من الشهادة...','Verifying certificate...');
+    try{
+     const call=firebase.app().functions('us-central1').httpsCallable('verifyHomeworkCertificate');
+     const response=await call({verificationCode:code}),data=response.data||{};
+     if(data.success!==true||data.valid!==true)throw new Error(data.message||tr('الشهادة غير موجودة في السجل الرسمي.','This certificate was not found in the official registry.'));
+     const c=data.certificate||{};
+     out.innerHTML='<div style="border:2px solid #16a34a;border-radius:12px;padding:14px;background:#f0fdf4;color:#14532d"><h3>✅ '+tr('الشهادة أصلية ومسجلة في منصة POINTS','This certificate is authentic and registered with POINTS')+'</h3><p><b>'+tr('اسم الطالب:','Student name:')+'</b> '+esc(c.studentName)+'</p><p><b>'+tr('الصف:','Class:')+'</b> '+esc(c.studentClass)+'</p><p><b>'+tr('مستوى التكريم:','Award level:')+'</b> '+esc(window.getPointsStudentLanguage&&window.getPointsStudentLanguage()==='en'?(c.tierTitleEn||c.tierTitle):c.tierTitle)+'</p><p><b>'+tr('المدرسة:','School:')+'</b> '+esc(c.schoolName)+'</p><p><b>'+tr('تاريخ الإصدار:','Issue date:')+'</b> '+esc(window.getPointsStudentLanguage&&window.getPointsStudentLanguage()==='en'?(c.issuedAtTextEn||c.issuedAtText):c.issuedAtText)+'</p><p><b>'+tr('كود التحقق:','Verification code:')+'</b> '+esc(c.verificationCode)+'</p></div>';
+    }catch(e){out.textContent='❌ '+(e.message||tr('تعذر التحقق من الشهادة.','Unable to verify the certificate.'));}
+   };
+  }
+  modal.style.display='flex';modal.querySelector('#studentAwardCertCode').focus();
+ };
+})();
+</script>
+
 </body></html>
 <!-- Trigger GitHub Pages deployment for game-audit fixes (2026-11-26) -->
 
