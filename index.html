@@ -1872,7 +1872,7 @@ async function printMyHomeworkCertificates(){
  if(!area.innerHTML.trim()){await showHomeworkCertificates();}
  const styleMarkup=Array.from(document.querySelectorAll("style")).map(el=>el.outerHTML).join("\n");
  printWindow.document.open();
- printWindow.document.write("<!DOCTYPE html><html lang='"+(en?"en":"ar")' dir='"+(en?"ltr":"rtl")'><head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>"+(en?"Student Certificates - POINTS":"شهادات الطالب - POINTS")</title>"+styleMarkup+"</head><body><div id='homeworkCertificatePrintArea'>"+area.innerHTML+"</div></body></html>");
+ printWindow.document.write("<!DOCTYPE html><html lang='"+(en?"en":"ar")+"' dir='"+(en?"ltr":"rtl")+"'> <head><meta charset='UTF-8'><meta name='viewport' content='width=device-width, initial-scale=1.0'><title>"+(en?"Student Certificates - POINTS":"شهادات الطالب - POINTS")+"</title>"+styleMarkup+"</head><body><div id='homeworkCertificatePrintArea'>"+area.innerHTML+"</div></body></html>");
  printWindow.document.close();
  const qrImages=Array.from(printWindow.document.querySelectorAll(".hc-qr"));
  const qrLoaded=await Promise.all(qrImages.map(img=>new Promise(resolve=>{
