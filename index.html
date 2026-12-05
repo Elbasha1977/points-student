@@ -1751,8 +1751,10 @@ async function showPublicHomeworkCertificates(){
 function togglePublicHomeworkTierInfo(){
  const panel=document.getElementById("publicHomeworkTierInfo");if(!panel)return;
  if(panel.style.display==="none"||!panel.style.display){
-  const tiers=[["الطالب المبتدئ",1000],["الطالب النشيط",2000],["الطالب المتميز",3000],["الطالب المجتهد",4000],["الطالب المتفوق",5000],["الطالب المبدع",6000],["الطالب الأسطوري",7000],["الطالب مرتفع الأداء",8000],["الطالب عالي الأداء",9000],["الطالب المثالي",10000]];
-  panel.innerHTML="<b>🏆 مستويات التكريم العشرة</b><br>"+tiers.map(t=>t[1].toLocaleString("ar-QA")+" نقطة: "+t[0]).join("<br>")+"<br><br><b>🎉 ماذا يحدث عند إكمال المستويات العشرة؟</b><br>اطبع شهاداتك العشر في المنزل، وأحضرها إلى المعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم يتم تكريمك أمام زملائك.<br><br><b>ملاحظة:</b> شارة «بطل بوينتس» احتفالية، وليست شهادة حادية عشرة.";
+  const en=window.getPointsStudentLanguage?.()==="en";
+  const tiers=en?[["Beginner Student",1000],["Active Student",2000],["Distinguished Student",3000],["Hardworking Student",4000],["High-Achieving Student",5000],["Creative Student",6000],["Legendary Student",7000],["High-Performing Student",8000],["Top-Performing Student",9000],["Ideal Student",10000]]:[["الطالب المبتدئ",1000],["الطالب النشيط",2000],["الطالب المتميز",3000],["الطالب المجتهد",4000],["الطالب المتفوق",5000],["الطالب المبدع",6000],["الطالب الأسطوري",7000],["الطالب مرتفع الأداء",8000],["الطالب عالي الأداء",9000],["الطالب المثالي",10000]];
+  panel.dir=en?"ltr":"rtl";
+  panel.innerHTML="<b>🏆 "+(en?"The Ten Award Levels":"مستويات التكريم العشرة")+"</b><br>"+tiers.map(t=>t[1].toLocaleString(en?"en-US":"ar-QA")+(en?" points: ":" نقطة: ")+t[0]).join("<br>")+"<br><br><b>🎉 "+(en?"What happens when you complete all ten levels?":"ماذا يحدث عند إكمال المستويات العشرة؟")+"</b><br>"+(en?"Print your ten certificates at home and bring them to your teacher at school for the official stamps and signatures. You will then be honored in front of your classmates.":"اطبع شهاداتك العشر في المنزل، وأحضرها إلى المعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم يتم تكريمك أمام زملائك.")+"<br><br><b>"+(en?"Note:":"ملاحظة:")+"</b> "+(en?"The “Points Champion” badge is a celebration badge, not an eleventh certificate.":"شارة «بطل بوينتس» احتفالية، وليست شهادة حادية عشرة.");
   panel.style.display="block";
  }else panel.style.display="none";
 }
