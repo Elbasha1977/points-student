@@ -1760,20 +1760,25 @@ function togglePublicHomeworkTierInfo(){
  panel.style.display="block";
 }
 async function issueMyHomeworkCertificates(){
+ const en=window.getPointsStudentLanguage?.()==="en",tr=(ar,eng)=>en?eng:ar,fmt=n=>Number(n||0).toLocaleString(en?"en-US":"ar-QA");
  const cls=document.getElementById("stClass")?.value||"",name=document.getElementById("stName")?.value||"",pin=(document.getElementById("stPin")?.value||"").trim();
- const box=document.getElementById("issuedHomeworkCertificates");box.style.display="block";box.innerHTML="<div style='padding:12px'>⏳ جارٍ التحقق من بياناتك وإصدار الشهادات...</div>";
- if(!cls||!name||!/^\d{4}$/.test(pin)){box.innerHTML="<b style='color:#b91c1c'>اختر الصف والاسم وأدخل الرقم السري الصحيح المكوّن من أربعة أرقام.</b>";return;}
+ const box=document.getElementById("issuedHomeworkCertificates");box.style.display="block";box.dir=en?"ltr":"rtl";box.style.textAlign=en?"left":"right";
+ box.innerHTML="<div style='padding:12px'>⏳ "+tr("جارٍ التحقق من بياناتك وإصدار الشهادات...","Verifying your information and preparing your certificates...")+"</div>";
+ if(!cls||!name||!/^\d{4}$/.test(pin)){box.innerHTML="<b style='color:#b91c1c'>"+tr("اختر الصف والاسم وأدخل الرقم السري الصحيح المكوّن من أربعة أرقام.","Please select your class and name, then enter your correct four-digit PIN.")+"</b>";return;}
  try{
   const schoolId=String((window.currentStudentWorksheet&&window.currentStudentWorksheet.schoolId)||window.currentStudentIdentity?.schoolId||"global");
   const studentKey=await homeworkSha256(schoolId+"|"+cls+"|"+homeworkNormalizeName(name));
   const pinHash=await homeworkSha256(studentKey+"|"+pin);
   const call=firebase.app().functions("us-central1").httpsCallable("issueHomeworkCertificates");
   const response=await call({schoolId,studentKey,pinHash,studentName:name,studentClass:cls}),data=response.data||{};
-  if(data.success!==true)throw new Error("لم يؤكد الخادم إصدار الشهادات.");
-  if(!Array.isArray(data.certificates)||!data.certificates.length){window.__issuedHomeworkCertificates=[];box.innerHTML="<div class='homework-honor-row'><h3 style='color:#6d28d9;margin-top:0'>🌱 رحلتك نحو أول شهادة</h3><p>لم تصل بعد إلى الحد الأدنى للحصول على شهادة. واصل الاجتهاد، فكل نقطة تقرّبك من هدفك.</p><p>نقاط واجباتك الحالية: <b>"+Number(data.homeworkPoints||0).toLocaleString("ar-QA")+"</b> نقطة.</p><button class='action-btn primary' type='button' onclick='showHomeworkTierJourney("+Number(data.homeworkPoints||0)+")' style='width:100%;margin:8px 0'>🏆 عرض مستويات التكريم العشرة وتقدمي</button></div>";return;}
+  if(data.success!==true)throw new Error(tr("لم يؤكد الخادم إصدار الشهادات.","The server could not confirm certificate issuance."));
+  if(!Array.isArray(data.certificates)||!data.certificates.length){
+   window.__issuedHomeworkCertificates=[];
+   box.innerHTML="<div class='homework-honor-row' dir='"+(en?"ltr":"rtl")+"'><h3 style='color:#6d28d9;margin-top:0'>🌱 "+tr("رحلتك نحو أول شهادة","Your Journey to Your First Certificate")+"</h3><p>"+tr("لم تصل بعد إلى الحد الأدنى للحصول على شهادة. واصل الاجتهاد، فكل نقطة تقرّبك من هدفك.","You have not yet reached the minimum points for a certificate. Keep working hard; every point brings you closer to your goal.")+"</p><p>"+tr("نقاط واجباتك الحالية: ","Your current homework points: ")+"<b dir='ltr'>"+fmt(data.homeworkPoints)+"</b> "+tr("نقطة.","points.")+"</p><button class='action-btn primary' type='button' onclick='showHomeworkTierJourney("+Number(data.homeworkPoints||0)+")' style='width:100%;margin:8px 0'>🏆 "+tr("عرض مستويات التكريم العشرة وتقدمي","View My Progress Through the Ten Award Levels")+"</button></div>";return;
+  }
   window.__issuedHomeworkCertificates=data.certificates;
-  box.innerHTML="<div class='homework-honor-row'><h3 style='color:#166534;margin-top:0'>🎉 تم إصدار شهاداتك بنجاح</h3><p>عدد الواجبات المعتمدة: <b>"+Number(data.assignments||0)+"</b> — نقاط الواجبات: <b>"+Number(data.homeworkPoints||0).toLocaleString("ar-QA")+"</b></p><p>يمكنك طباعة الشهادات عند استحقاقها، وإحضارها للمعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم يتم تكريمك أمام زملائك.</p><button class='action-btn primary' type='button' onclick='showHomeworkTierJourney("+Number(data.homeworkPoints||0)+")' style='width:100%;margin:8px 0'>🏆 عرض مستويات التكريم العشرة وتقدمي</button><button class='action-btn success' type='button' onclick='showHomeworkCertificates()' style='width:100%'>🎓 عرض الشهادة وحفظها أو مشاركتها</button></div>";
- }catch(e){box.innerHTML="<b style='color:#b91c1c'>تعذر إصدار الشهادات: "+safeStudentResult(e.message||e)+"</b>";}
+  box.innerHTML="<div class='homework-honor-row' dir='"+(en?"ltr":"rtl")+"'><h3 style='color:#166534;margin-top:0'>🎉 "+tr("تم إصدار شهاداتك بنجاح","Your Certificates Have Been Issued Successfully")+"</h3><p>"+tr("عدد الواجبات المعتمدة: ","Approved assignments: ")+"<b dir='ltr'>"+fmt(data.assignments)+"</b> — "+tr("نقاط الواجبات: ","Homework points: ")+"<b dir='ltr'>"+fmt(data.homeworkPoints)+"</b></p><p>"+tr("يمكنك طباعة الشهادات عند استحقاقها، وإحضارها للمعلم في المدرسة لاستكمال الأختام والتوقيعات، ثم يتم تكريمك أمام زملائك.","Print your certificates at home and bring them to your teacher at school for the official stamps and signatures. You will then be honored in front of your classmates.")+"</p><button class='action-btn primary' type='button' onclick='showHomeworkTierJourney("+Number(data.homeworkPoints||0)+")' style='width:100%;margin:8px 0'>🏆 "+tr("عرض مستويات التكريم العشرة وتقدمي","View My Progress Through the Ten Award Levels")+"</button><button class='action-btn success' type='button' onclick='showHomeworkCertificates()' style='width:100%'>🎓 "+tr("عرض الشهادة وحفظها أو مشاركتها","View, Save or Share My Certificates")+"</button></div>";
+ }catch(e){box.innerHTML="<b style='color:#b91c1c'>"+tr("تعذر إصدار الشهادات: ","Unable to issue certificates: ")+safeStudentResult(e.message||e)+"</b>";}
 }
 function showHomeworkTierJourney(points){
  const en=window.getPointsStudentLanguage?.()==="en",fmt=n=>Number(n).toLocaleString(en?"en-US":"ar-QA");
