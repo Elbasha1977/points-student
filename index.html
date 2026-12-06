@@ -1824,6 +1824,34 @@ async function showHomeworkCertificates(){
  if(card&&view){const imgs=Array.from(card.querySelectorAll("img"));await Promise.all(imgs.map(img=>img.complete?Promise.resolve():new Promise(resolve=>{img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});setTimeout(resolve,10000);})));stage.style.transform="none";card.style.height="auto";card.style.maxHeight="none";card.style.overflow="visible";view.scrollTop=0;view.scrollLeft=0;}
  document.body.style.overflow="hidden";modal.querySelector(".hcm-actions button:last-child")?.focus();
 }
+// تحميل مكتبات PDF المطلوبة لشهادة الواجب المنزلي عند الحاجة
+async function loadHomeworkPdfLibrary(){
+ const loadScript=(urls,ready)=>{
+  if(ready())return Promise.resolve();
+  return new Promise((resolve,reject)=>{
+   let index=0,lastError=null;
+   const tryNext=()=>{
+    if(ready()){resolve();return;}
+    if(index>=urls.length){reject(lastError||new Error("تعذر تحميل مكتبة الشهادة. تحقق من اتصال الإنترنت ثم أعد المحاولة."));return;}
+    const src=urls[index++],script=document.createElement("script");
+    script.src=src;script.async=true;
+    script.onload=()=>ready()?resolve():tryNext();
+    script.onerror=()=>{lastError=new Error("فشل تحميل "+src);script.remove();tryNext();};
+    document.head.appendChild(script);
+   };
+   tryNext();
+  });
+ };
+ await loadScript([
+  "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js",
+  "https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"
+ ],()=>typeof window.html2canvas==="function");
+ await loadScript([
+  "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js",
+  "https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"
+ ],()=>!!(window.jspdf&&window.jspdf.jsPDF));
+ return true;
+}
 async function downloadOrShareHomeworkCertificates(){
  const modal=document.getElementById("homeworkCertificateMobilePreview"),stage=modal?.querySelector(".hcm-stage");
  const card=stage?.querySelector(".homework-certificate");
