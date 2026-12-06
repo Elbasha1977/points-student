@@ -196,7 +196,7 @@ body{margin:0;background:linear-gradient(135deg,#dbeafe,#c7d2fe);padding:14px;mi
    <option value="">افتح رابط ورقة العمل من المعلم لتحميل صفك</option>
   </select>
   <label style="font-weight:bold;display:block;margin-bottom:6px">اسمك:</label>
-  <select id="stName" disabled style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px;margin-bottom:14px"><option value="">-- Select a class first --</option></select>
+  <input id="stName" type="text" disabled autocomplete="off" maxlength="100" placeholder="اكتب اسمك كما هو مسجل لدى المعلم" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px;margin-bottom:14px">
   <label style="font-weight:bold;display:block;margin-bottom:6px">الرقم السري الخاص بك (4 أرقام):</label>
   <input id="stPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="أدخل الرقم السري المخصص لك" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:18px;text-align:center;letter-spacing:8px;margin:10px 0 14px">
   <button id="stStartBtn" class="action-btn primary" onclick="startStudentWorksheet()" style="width:100%" disabled>⏳ جاري تحميل الورقة...</button>
@@ -364,55 +364,22 @@ setTimeout(async () => {
         startBtn.textContent = '⏳ جاري تحميل الورقة...';
     }
 
-    // ابدأ تحميل صفوف الطالب فور معرفة رقم الورقة من الرابط، بالتوازي
-    // مع قراءة محتوى الواجب؛ فلا يتوقف ظهور الصفوف على نجاح قراءة المستند أولاً.
-    let rosterLoadPromise = window.__pointsStudentRosterWorksheetId === worksheetId
-        ? window.__pointsStudentRosterPromise
-        : null;
-    if (!rosterLoadPromise && typeof window.loadStudentWorksheetRoster === 'function') {
-        window.__pointsStudentRosterWorksheetId = worksheetId;
-        rosterLoadPromise = Promise.resolve(window.loadStudentWorksheetRoster(worksheetId));
-        window.__pointsStudentRosterPromise = rosterLoadPromise;
-    }
-
-    let timeoutId;
+    // لا نقرأ مستند worksheets مباشرة من المتصفح.
+    // نحصل فقط على بيانات تعريفية وقائمة الصفوف من Callable Function.
     try {
-        const worksheetRead = firestoreDb.collection('worksheets').doc(worksheetId).get({ source: 'server' });
-        const timeout = new Promise((_, reject) => {
-            timeoutId = setTimeout(() => reject(new Error('WORKSHEET_LOAD_TIMEOUT')), 12000);
-        });
-        const doc = await Promise.race([worksheetRead, timeout]);
-        clearTimeout(timeoutId);
-
-        if (!doc.exists) {
-            showLoadFailure('❌ Worksheet not found or has been deleted');
-            if (startBtn) startBtn.textContent = 'Worksheet unavailable';
+        await loadStudentWorksheetRoster(worksheetId);
+        const info = window.currentStudentWorksheet || {};
+        if (!info.worksheetId) {
+            showLoadFailure('❌ تعذر تحميل بيانات ورقة العمل.');
             return;
         }
-
-        window.currentStudentWorksheet = doc.data() || {};
-        if (titleEl) titleEl.innerText = window.currentStudentWorksheet.title || 'Worksheet';
+        if (titleEl) titleEl.innerText = info.title || 'Worksheet';
         if (startBtn) refreshStudentWorksheetScheduleButton();
-
-        try {
-            if (rosterLoadPromise) await rosterLoadPromise;
-            else await loadStudentWorksheetRoster(worksheetId);
-        } catch (rosterError) {
-            console.error('Student roster load failed:', rosterError);
-        }
-
-        const schedule = studentWorksheetScheduleStatus(window.currentStudentWorksheet);
+        const schedule = studentWorksheetScheduleStatus(info);
         if (schedule.message && titleEl) titleEl.innerText += ' — ' + schedule.message;
     } catch (err) {
-        clearTimeout(timeoutId);
-        console.error('Worksheet Firestore read error:', err);
-        if (err && err.message === 'WORKSHEET_LOAD_TIMEOUT') {
-            showLoadFailure('⚠️ انتهت مهلة الاتصال بقاعدة البيانات. تحقق من اتصال الشبكة ثم أعد فتح رابط الواجب.');
-        } else if (err && (err.code === 'permission-denied' || err.code === 'unauthenticated')) {
-            showLoadFailure('⛔ لا توجد صلاحية لقراءة بيانات الواجب. يلزم إصلاح صلاحيات قاعدة البيانات.');
-        } else {
-            showLoadFailure('❌ تعذر تحميل بيانات الواجب. يرجى المحاولة لاحقًا.');
-        }
+        console.error('Worksheet metadata load error:', err);
+        showLoadFailure('❌ تعذر تحميل بيانات الواجب. يرجى المحاولة لاحقًا.');
     }
 }, 150);
 // أسماء الطلاب الموزعة حسب الصف من ملف Student Names.xlsx
@@ -421,13 +388,10 @@ let studentRosterWorksheetId = "";
 let studentRosterSchoolId = "";
 async function loadStudentWorksheetRoster(worksheetId) {
   const classSelect = document.getElementById("stClass");
-  const nameSelect = document.getElementById("stName");
-  if (!classSelect || !nameSelect) return;
+  if (!classSelect) return;
   studentRosterWorksheetId = String(worksheetId || "").trim();
   classSelect.disabled = true;
-  nameSelect.disabled = true;
   classSelect.innerHTML = '<option value="">⏳ جارٍ تحميل صفوف المدرسة...</option>';
-  nameSelect.innerHTML = '<option value="">اختر الصف أولاً</option>';
   if (!studentRosterWorksheetId) {
     classSelect.innerHTML = '<option value="">افتح رابط ورقة العمل من المعلم</option>';
     return;
@@ -436,10 +400,11 @@ async function loadStudentWorksheetRoster(worksheetId) {
     const call = firebase.app().functions("us-central1").httpsCallable("getStudentWorksheetRoster");
     const response = await call({ worksheetId: studentRosterWorksheetId });
     const data = response?.data || {};
-    if (data.success !== true || !Array.isArray(data.classes)) {
-      throw new Error("لم تصل قائمة صفوف المدرسة بصورة صحيحة.");
+    if (data.success !== true || !Array.isArray(data.classes) || !data.worksheetInfo) {
+      throw new Error("لم تصل بيانات ورقة العمل بصورة صحيحة.");
     }
     studentRosterSchoolId = String(data.schoolId || "");
+    window.currentStudentWorksheet = data.worksheetInfo;
     classSelect.innerHTML = '<option value="">-- اختر صفك --</option>';
     data.classes.forEach(classId => {
       const option = document.createElement("option");
@@ -451,47 +416,20 @@ async function loadStudentWorksheetRoster(worksheetId) {
     if (!data.classes.length) {
       classSelect.innerHTML = '<option value="">لا توجد صفوف مسجلة لهذه المدرسة</option>';
     }
+    return data;
   } catch (error) {
     console.error("Student roster load failed:", error);
     classSelect.innerHTML = '<option value="">تعذر تحميل الصفوف — أعد فتح رابط المعلم</option>';
     classSelect.disabled = true;
+    throw error;
   }
 }
-window.populateStudentNames = async function() {
-  const cls = document.getElementById("stClass").value;
-  const nameSelect = document.getElementById("stName");
-  nameSelect.disabled = true;
-  nameSelect.innerHTML = '<option value="">⏳ جارٍ تحميل أسماء الطلاب...</option>';
-  if (!cls || !studentRosterWorksheetId) {
-    nameSelect.innerHTML = '<option value="">اختر الصف أولاً</option>';
-    return;
-  }
-  try {
-    if (!Array.isArray(STUDENT_NAMES_BY_CLASS[cls])) {
-      const call = firebase.app().functions("us-central1").httpsCallable("getStudentWorksheetRoster");
-      const response = await call({ worksheetId: studentRosterWorksheetId, classId: cls });
-      const data = response?.data || {};
-      if (data.success !== true || !Array.isArray(data.students)) {
-        throw new Error("لم تصل أسماء الطلاب بصورة صحيحة.");
-      }
-      STUDENT_NAMES_BY_CLASS[cls] = data.students;
-    }
-    nameSelect.innerHTML = '<option value="">-- اختر اسمك --</option>';
-    STUDENT_NAMES_BY_CLASS[cls].forEach(name => {
-      const option = document.createElement("option");
-      option.value = name;
-      option.textContent = name;
-      nameSelect.appendChild(option);
-    });
-    nameSelect.disabled = STUDENT_NAMES_BY_CLASS[cls].length === 0;
-    if (!STUDENT_NAMES_BY_CLASS[cls].length) {
-      nameSelect.innerHTML = '<option value="">لا توجد أسماء مسجلة في هذا الصف</option>';
-    }
-  } catch (error) {
-    console.error("Student names load failed:", error);
-    nameSelect.innerHTML = '<option value="">تعذر تحميل الأسماء — حاول مجددًا</option>';
-    nameSelect.disabled = true;
-  }
+window.populateStudentNames = function() {
+  const classSelect = document.getElementById("stClass");
+  const nameInput = document.getElementById("stName");
+  if (!nameInput) return;
+  nameInput.disabled = !classSelect || !classSelect.value;
+  if (nameInput.disabled) nameInput.value = "";
 };
 // دوال الطالب
 async function homeworkSha256(value) {
@@ -555,10 +493,9 @@ window.startStudentWorksheet = async function() {
     const name = document.getElementById('stName').value;
     const pin = (document.getElementById('stPin') && document.getElementById('stPin').value || '').trim();
     const startBtn=document.getElementById('stStartBtn');
-    if(!cls || !name) return alert('الرجاء اختيار الصف واسم الطالب من القائمة');
+    if(!cls || !name) return alert('الرجاء اختيار الصف وكتابة اسم الطالب كما هو مسجل لدى المعلم.');
     if(!/^\d{4}$/.test(pin)) return alert('أدخل الرقم السري المكوّن من 4 أرقام.');
-    const interactiveMode = window.currentStudentWorksheet && window.currentStudentWorksheet.layoutMode === 'interactive';
-    if(!window.currentStudentWorksheet || (!interactiveMode && !window.currentStudentWorksheet.imageUrl)) return alert('لم يتم تحميل Worksheet بصورة صحيحة. يرجى تحديث الصفحة والمحاولة مرة أخرى.');
+    if(!window.currentStudentWorksheet || !window.currentStudentWorksheet.worksheetId) return alert('لم يتم تحميل بيانات ورقة العمل بصورة صحيحة. يرجى تحديث الصفحة والمحاولة مرة أخرى.');
     if(window.currentStudentWorksheet.active === false) return alert('Your teacher has temporarily paused this worksheet. You can try again when it is reactivated.');
     const scheduleAtStart = studentWorksheetScheduleStatus(window.currentStudentWorksheet);
     if (scheduleAtStart.state !== 'open') return alert(scheduleAtStart.message || 'الملزمة غير متاحة الآن.');
@@ -575,6 +512,9 @@ window.startStudentWorksheet = async function() {
         const response=await callable({worksheetId,schoolId,studentKey,pinHash,studentName:name,studentClass:cls});
         const result=response&&response.data?response.data:{};
         if(result.success!==true)throw new Error('لم يؤكد الخادم بدء المحاولة.');
+        if(!result.worksheet || !result.worksheet.title) throw new Error('لم يصل محتوى ورقة العمل بعد التحقق من الرقم السري.');
+        window.currentStudentWorksheet = result.worksheet;
+        const interactiveMode = window.currentStudentWorksheet.layoutMode === 'interactive';
         window.currentStudentIdentity={schoolId,studentKey,pinHash,studentName:name,studentClass:cls};
         window.currentStudentAttemptId=String(result.attemptId||'');
         window.__worksheetTimeExpired=false;
@@ -1992,32 +1932,17 @@ async function printMyHomeworkCertificates(){
           appId: '1:689880020347:web:24305b6f89ac3448acb9de'
         });
       }
-      // إذا لم يبدأ المسار الأساسي تحميل الصفوف، ابدأه هنا أيضاً دون
-      // انتظار قراءة مستند الواجب. أعد استخدام الطلب الجاري لتجنب التكرار.
-      if (typeof window.loadStudentWorksheetRoster === 'function' &&
-          window.__pointsStudentRosterWorksheetId !== worksheetId) {
-        window.__pointsStudentRosterWorksheetId = worksheetId;
-        window.__pointsStudentRosterPromise = Promise.resolve(window.loadStudentWorksheetRoster(worksheetId));
+      // مسار الاستعادة يستخدم نفس Callable Function الآمنة؛ لا يقرأ worksheets مباشرة.
+      if (typeof window.loadStudentWorksheetRoster !== 'function') {
+        throw new Error('تعذر تهيئة خدمة تحميل بيانات الواجب');
       }
-      const db = firebase.firestore();
-      const doc = await Promise.race([
-        db.collection('worksheets').doc(worksheetId).get({ source: 'server' }),
-        new Promise(function (_, reject) {
-          window.setTimeout(function () { reject(new Error('انتهت مهلة الاتصال بقاعدة البيانات')); }, 15000);
-        })
-      ]);
-      if (!doc.exists) {
+      await window.loadStudentWorksheetRoster(worksheetId);
+      const worksheetInfo = window.currentStudentWorksheet || {};
+      if (!worksheetInfo.worksheetId) {
         fail('❌ Worksheet not found or has been deleted');
         return;
       }
-
-      window.currentStudentWorksheet = doc.data() || {};
-      title.textContent = window.currentStudentWorksheet.title || 'Worksheet';
-      if (window.__pointsStudentRosterPromise) {
-        await window.__pointsStudentRosterPromise;
-      } else if (typeof window.loadStudentWorksheetRoster === 'function') {
-        await window.loadStudentWorksheetRoster(worksheetId);
-      }
+      title.textContent = worksheetInfo.title || 'Worksheet';
       if (typeof window.refreshStudentWorksheetScheduleButton === 'function') {
         window.refreshStudentWorksheetScheduleButton();
       } else if (start) {
