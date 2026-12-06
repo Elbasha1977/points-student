@@ -130,7 +130,7 @@ body{margin:0;background:linear-gradient(135deg,#dbeafe,#c7d2fe);padding:14px;mi
 .homework-certificate .hc-qr{width:31mm;height:31mm;object-fit:contain;background:#fff;padding:1mm;border:1px solid #cbd5e1;border-radius:6px;image-rendering:pixelated}
 .homework-certificate .hc-qr-caption{font-size:11px;line-height:1.6;color:#0f766e;font-weight:900;max-width:40mm}
 .homework-certificate .hc-footer{display:flex;justify-content:space-around;gap:12mm;width:100%;margin:5mm 0 0;text-align:center}
-.homework-certificate .hc-stamp-row{width:100%;min-height:20mm;display:flex;align-items:center;justify-content:center;flex:0 0 auto;position:relative;z-index:5;margin:1mm auto 0;pointer-events:none}.homework-certificate .hc-points-stamp{display:block;position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none;width:20mm;height:20mm;max-width:20mm;max-height:20mm;object-fit:contain;flex:0 0 20mm;margin:0;padding:0;pointer-events:none}
+.homework-certificate .hc-stamp-row{width:100%;min-height:30mm;display:flex;align-items:center;justify-content:center;flex:0 0 auto;position:relative;z-index:5;margin:1mm auto 0;pointer-events:none}.homework-certificate .hc-points-stamp{display:block;position:static;left:auto;right:auto;top:auto;bottom:auto;transform:none;width:30mm;height:30mm;max-width:30mm;max-height:30mm;object-fit:contain;flex:0 0 30mm;margin:0;padding:0;pointer-events:none}
 .homework-certificate .hc-sign{width:42%;padding-top:3mm;border-top:1px solid #64748b;font-size:13px;font-weight:900;line-height:1.6}.homework-certificate .hc-signature-image{display:block;width:auto;max-width:34mm;height:auto;max-height:12mm;object-fit:contain;margin:1mm auto 0}
 
 .homework-certificate.hc-tier-beginner{--tier:#0f766e;--tier2:#99f6e4;--tierbg:#f0fdfa;border-color:#0f766e;background:linear-gradient(135deg,#fff,#f0fdfa)!important}
@@ -1867,11 +1867,20 @@ async function downloadOrShareHomeworkCertificates(){
    img.addEventListener("load",resolve,{once:true});img.addEventListener("error",resolve,{once:true});setTimeout(resolve,12000);
   })));
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-  const width=card.offsetWidth,height=card.offsetHeight;
-  if(!width||!height)throw new Error("الشهادة غير ظاهرة حاليًا. أعد فتح نافذة العرض ثم حاول مرة أخرى.");
+  const width=card.offsetWidth;
+  if(!width||!card.getBoundingClientRect().height)throw new Error("الشهادة غير ظاهرة حاليًا. أعد فتح نافذة العرض ثم حاول مرة أخرى.");
   canvas=await window.html2canvas(card,{scale:3,useCORS:true,allowTaint:false,backgroundColor:"#ffffff",logging:false,removeContainer:true,scrollX:0,scrollY:0,onclone:doc=>{
    const cloned=doc.querySelector("#homeworkCertificateMobilePreview .homework-certificate");
-   if(cloned){cloned.style.transform="none";cloned.style.width=width+"px";cloned.style.height=height+"px";cloned.style.minHeight=height+"px";cloned.style.maxHeight=height+"px";cloned.style.overflow="hidden";cloned.style.backgroundColor="#f0f9ff";}
+   if(cloned){
+    cloned.style.transform="none";
+    cloned.style.width=width+"px";
+    cloned.style.height="auto";
+    cloned.style.minHeight="190mm";
+    cloned.style.maxHeight="none";
+    cloned.style.overflow="visible";
+    cloned.style.flex="none";
+    cloned.style.backgroundColor="#f0f9ff";
+   }
   }});
   if(!canvas.width||!canvas.height)throw new Error("تعذر تصوير الشهادة.");
   const png=canvas.toDataURL("image/png");
