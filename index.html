@@ -191,14 +191,14 @@ body{margin:0;background:linear-gradient(135deg,#dbeafe,#c7d2fe);padding:14px;mi
  <div class="header"><h1 id="stTitle">⏳ Loading worksheet...</h1><p>Student Portal — Points and Rewards System</p></div>
  <div class="section" id="stInfoForm">
   <h2>بيانات الطالب</h2>
-  <label style="font-weight:bold;display:block;margin-bottom:6px">Select your class:</label>
+  <label style="font-weight:bold;display:block;margin-bottom:6px">1. اختر صفك:</label>
   <select id="stClass" onchange="populateStudentNames()" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px;margin-bottom:14px">
    <option value="">افتح رابط ورقة العمل من المعلم لتحميل صفك</option>
   </select>
-  <label style="font-weight:bold;display:block;margin-bottom:6px">اسمك:</label>
-  <input id="stName" type="text" readonly autocomplete="off" maxlength="100" placeholder="سيظهر اسمك تلقائياً بعد التحقق من الرقم السري" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px;margin-bottom:14px;background:#f8fafc">
-  <label style="font-weight:bold;display:block;margin-bottom:6px">الرقم السري الخاص بك (4 أرقام):</label>
-  <input id="stPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" onblur="resolveStudentNameFromPin()" placeholder="أدخل الرقم السري المخصص لك" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:18px;text-align:center;letter-spacing:8px;margin:10px 0 14px">
+  <label style="font-weight:bold;display:block;margin-bottom:6px">2. أدخل الرقم السري الخاص بك (4 أرقام):</label>
+  <input id="stPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" oninput="if(this.value.length===4) resolveStudentNameFromPin()" onblur="resolveStudentNameFromPin()" placeholder="اكتب رقمك السري المكوّن من 4 أرقام" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:18px;text-align:center;letter-spacing:8px;margin:10px 0 14px">
+  <label style="font-weight:bold;display:block;margin-bottom:6px">3. اسمك (يظهر تلقائياً بعد التحقق):</label>
+  <input id="stName" type="text" readonly autocomplete="off" maxlength="100" placeholder="سيظهر اسمك هنا بعد إدخال الرقم السري الصحيح" style="width:100%;padding:12px;border-radius:10px;border:2px solid #fecaca;font-size:17px;font-weight:bold;color:#b91c1c;margin-bottom:14px;background:#fff7f7">
   <button id="stStartBtn" class="action-btn primary" onclick="startStudentWorksheet()" style="width:100%" disabled>⏳ جاري تحميل الورقة...</button>
   <button type="button" class="action-btn" onclick="showMyHomeworkResults()" style="width:100%;margin-top:10px;background:#0f766e;color:white">🏅 View My Homework Points</button>
   <button type="button" class="action-btn" onclick="showStudentHomeworkHonorBoard()" style="width:100%;margin-top:10px;background:linear-gradient(135deg,#b45309,#f59e0b);color:white">🏆 Homework Points Honor Board</button>
@@ -444,7 +444,7 @@ window.resolveStudentNameFromPin = async function() {
     if (window.currentStudentIdentity &&
         window.currentStudentIdentity.studentClass === cls &&
         window.currentStudentIdentity.pinHash) return;
-    if (nameInput) nameInput.value = '';
+    if (nameInput) { nameInput.value = ''; nameInput.style.color = '#b91c1c'; nameInput.style.fontWeight = 'bold'; nameInput.style.background = '#fff7f7'; nameInput.style.borderColor = '#fecaca'; }
     try {
         const call = firebase.app().functions('us-central1').httpsCallable('resolveStudentWorksheetIdentity');
         const response = await call({ worksheetId, studentClass: cls, pin });
@@ -460,10 +460,10 @@ window.resolveStudentNameFromPin = async function() {
             studentName: String(identity.studentName),
             studentClass: cls
         };
-        if (nameInput) nameInput.value = String(identity.studentName);
+        if (nameInput) { nameInput.value = String(identity.studentName); nameInput.style.color = '#b91c1c'; nameInput.style.fontWeight = 'bold'; nameInput.style.background = '#fff7f7'; nameInput.style.borderColor = '#f87171'; }
     } catch (error) {
         window.currentStudentIdentity = null;
-        if (nameInput) nameInput.value = '';
+        if (nameInput) { nameInput.value = ''; nameInput.style.color = '#b91c1c'; nameInput.style.fontWeight = 'bold'; nameInput.style.background = '#fff7f7'; nameInput.style.borderColor = '#fecaca'; }
         console.warn('Student PIN identity lookup failed:', error);
     }
 };
