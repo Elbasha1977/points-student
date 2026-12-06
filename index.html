@@ -196,7 +196,7 @@ body{margin:0;background:linear-gradient(135deg,#dbeafe,#c7d2fe);padding:14px;mi
    <option value="">افتح رابط ورقة العمل من المعلم لتحميل صفك</option>
   </select>
   <label style="font-weight:bold;display:block;margin-bottom:6px">اسمك:</label>
-  <input id="stName" type="text" disabled autocomplete="off" maxlength="100" placeholder="اكتب اسمك كما هو مسجل لدى المعلم" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px;margin-bottom:14px">
+  <input id="stName" type="text" readonly autocomplete="off" maxlength="100" placeholder="سيظهر اسمك تلقائياً بعد التحقق من الرقم السري" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:16px;margin-bottom:14px;background:#f8fafc">
   <label style="font-weight:bold;display:block;margin-bottom:6px">الرقم السري الخاص بك (4 أرقام):</label>
   <input id="stPin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="أدخل الرقم السري المخصص لك" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;font-size:18px;text-align:center;letter-spacing:8px;margin:10px 0 14px">
   <button id="stStartBtn" class="action-btn primary" onclick="startStudentWorksheet()" style="width:100%" disabled>⏳ جاري تحميل الورقة...</button>
@@ -425,11 +425,14 @@ async function loadStudentWorksheetRoster(worksheetId) {
   }
 }
 window.populateStudentNames = function() {
-  const classSelect = document.getElementById("stClass");
   const nameInput = document.getElementById("stName");
-  if (!nameInput) return;
-  nameInput.disabled = !classSelect || !classSelect.value;
-  if (nameInput.disabled) nameInput.value = "";
+  const pinInput = document.getElementById("stPin");
+  if (nameInput) {
+    nameInput.value = "";
+    nameInput.readOnly = true;
+    nameInput.placeholder = "سيظهر اسمك تلقائياً بعد التحقق من الرقم السري";
+  }
+  if (pinInput) pinInput.value = "";
 };
 // دوال الطالب
 async function homeworkSha256(value) {
@@ -490,24 +493,34 @@ function refreshStudentWorksheetScheduleButton() {
 window.startStudentWorksheet = async function() {
     if(studentActivitiesHolidayGuard()) return;
     const cls = document.getElementById('stClass').value;
-    const name = document.getElementById('stName').value;
+    let name = '';
     const pin = (document.getElementById('stPin') && document.getElementById('stPin').value || '').trim();
+    const nameInput = document.getElementById('stName');
     const startBtn=document.getElementById('stStartBtn');
-    if(!cls || !name) return alert('الرجاء اختيار الصف وكتابة اسم الطالب كما هو مسجل لدى المعلم.');
-    if(!/^\d{4}$/.test(pin)) return alert('أدخل الرقم السري المكوّن من 4 أرقام.');
+    if(!cls) return alert('الرجاء اختيار الصف أولاً.');
+    if(!/^\\d{4}$/.test(pin)) return alert('أدخل الرقم السري المكوّن من 4 أرقام.');
     if(!window.currentStudentWorksheet || !window.currentStudentWorksheet.worksheetId) return alert('لم يتم تحميل بيانات ورقة العمل بصورة صحيحة. يرجى تحديث الصفحة والمحاولة مرة أخرى.');
     if(window.currentStudentWorksheet.active === false) return alert('Your teacher has temporarily paused this worksheet. You can try again when it is reactivated.');
     const scheduleAtStart = studentWorksheetScheduleStatus(window.currentStudentWorksheet);
     if (scheduleAtStart.state !== 'open') return alert(scheduleAtStart.message || 'الملزمة غير متاحة الآن.');
-    const schoolId = String(window.currentStudentWorksheet.schoolId || 'global');
-    const studentKey = await homeworkSha256(schoolId + '|' + cls + '|' + homeworkNormalizeName(name));
-    const pinHash = await homeworkSha256(studentKey + '|' + pin);
     const worksheetId = new URLSearchParams(window.location.search).get('id');
     if (!worksheetId) return alert('تعذر تحديد Worksheet. افتح الرابط المرسل من المعلم مرة أخرى.');
-    if(startBtn){startBtn.disabled=true;startBtn.textContent='⏳ جارٍ التحقق من الموعد والرقم السري...';}
+    if(startBtn){startBtn.disabled=true;startBtn.textContent='⏳ جارٍ التحقق من الرقم السري...';}
     try {
-        // يتحقق الخادم مباشرة من student_access عبر Admin SDK؛ لا نحتاج كتابة
-        // سجل student_pin_checks من جهاز الطالب في كل محاولة.
+        // لا تُحمّل قائمة الأسماء إلى المتصفح؛ الخادم يعيد اسم الطالب فقط
+        // بعد مطابقة الرقم السري مع سجل student_access والصف المحدد.
+        const resolveCall=firebase.app().functions('us-central1').httpsCallable('resolveStudentWorksheetIdentity');
+        const identityResponse=await resolveCall({worksheetId,studentClass:cls,pin});
+        const identityData=identityResponse&&identityResponse.data?identityResponse.data:{};
+        const identity=identityData.identity||{};
+        if(identityData.success!==true||!identity.studentKey||!identity.studentName||!identity.schoolId){
+            throw new Error('لم يتمكن النظام من التحقق من الرقم السري. راجع المعلم إذا استمرت المشكلة.');
+        }
+        const schoolId=String(identity.schoolId);
+        const studentKey=String(identity.studentKey);
+        name=String(identity.studentName);
+        const pinHash=String(identity.pinHash||await homeworkSha256(studentKey+'|'+pin));
+        if(nameInput) nameInput.value=name;
         const callable=firebase.app().functions('us-central1').httpsCallable('startStudentWorksheetAttempt');
         const response=await callable({worksheetId,schoolId,studentKey,pinHash,studentName:name,studentClass:cls});
         const result=response&&response.data?response.data:{};
