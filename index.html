@@ -1932,32 +1932,17 @@ async function printMyHomeworkCertificates(){
           appId: '1:689880020347:web:24305b6f89ac3448acb9de'
         });
       }
-      // إذا لم يبدأ المسار الأساسي تحميل الصفوف، ابدأه هنا أيضاً دون
-      // انتظار قراءة مستند الواجب. أعد استخدام الطلب الجاري لتجنب التكرار.
-      if (typeof window.loadStudentWorksheetRoster === 'function' &&
-          window.__pointsStudentRosterWorksheetId !== worksheetId) {
-        window.__pointsStudentRosterWorksheetId = worksheetId;
-        window.__pointsStudentRosterPromise = Promise.resolve(window.loadStudentWorksheetRoster(worksheetId));
+      // مسار الاستعادة يستخدم نفس Callable Function الآمنة؛ لا يقرأ worksheets مباشرة.
+      if (typeof window.loadStudentWorksheetRoster !== 'function') {
+        throw new Error('تعذر تهيئة خدمة تحميل بيانات الواجب');
       }
-      const db = firebase.firestore();
-      const doc = await Promise.race([
-        db.collection('worksheets').doc(worksheetId).get({ source: 'server' }),
-        new Promise(function (_, reject) {
-          window.setTimeout(function () { reject(new Error('انتهت مهلة الاتصال بقاعدة البيانات')); }, 15000);
-        })
-      ]);
-      if (!doc.exists) {
+      await window.loadStudentWorksheetRoster(worksheetId);
+      const worksheetInfo = window.currentStudentWorksheet || {};
+      if (!worksheetInfo.worksheetId) {
         fail('❌ Worksheet not found or has been deleted');
         return;
       }
-
-      window.currentStudentWorksheet = doc.data() || {};
-      title.textContent = window.currentStudentWorksheet.title || 'Worksheet';
-      if (window.__pointsStudentRosterPromise) {
-        await window.__pointsStudentRosterPromise;
-      } else if (typeof window.loadStudentWorksheetRoster === 'function') {
-        await window.loadStudentWorksheetRoster(worksheetId);
-      }
+      title.textContent = worksheetInfo.title || 'Worksheet';
       if (typeof window.refreshStudentWorksheetScheduleButton === 'function') {
         window.refreshStudentWorksheetScheduleButton();
       } else if (start) {
