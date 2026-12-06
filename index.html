@@ -498,7 +498,7 @@ window.startStudentWorksheet = async function() {
     const nameInput = document.getElementById('stName');
     const startBtn=document.getElementById('stStartBtn');
     if(!cls) return alert('الرجاء اختيار الصف أولاً.');
-    if(!/^\\d{4}$/.test(pin)) return alert('أدخل الرقم السري المكوّن من 4 أرقام.');
+    if(!/^\d{4}$/.test(pin)) return alert('أدخل الرقم السري المكوّن من 4 أرقام.');
     if(!window.currentStudentWorksheet || !window.currentStudentWorksheet.worksheetId) return alert('لم يتم تحميل بيانات ورقة العمل بصورة صحيحة. يرجى تحديث الصفحة والمحاولة مرة أخرى.');
     if(window.currentStudentWorksheet.active === false) return alert('Your teacher has temporarily paused this worksheet. You can try again when it is reactivated.');
     const scheduleAtStart = studentWorksheetScheduleStatus(window.currentStudentWorksheet);
